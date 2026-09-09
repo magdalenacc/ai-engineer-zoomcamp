@@ -580,9 +580,11 @@ def render(snapshot: WeekSnapshot, run: FeedbackRun | None) -> str:
     footer = (
         "<footer>"
         + (
-            f"model {esc(run.model)} · tokeny {run.input_tokens} wejście "
-            f"({run.cache_read_tokens} z cache) / {run.output_tokens} wyjście · "
-            f"analiza {run.generated_at.strftime('%d.%m.%Y, %H:%M')}<br>"
+            f"model {esc(run.model)}"
+            + (f" · tokeny {run.input_tokens} wejście "
+               f"({run.cache_read_tokens} z cache) / {run.output_tokens} wyjście"
+               if run.input_tokens else "")
+            + f" · analiza {run.generated_at.strftime('%d.%m.%Y, %H:%M')}<br>"
             if run
             else ""
         )

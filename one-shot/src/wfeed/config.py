@@ -78,8 +78,10 @@ class Settings(BaseModel):
     """Kto pracuje i nad czym — trafia do promptu. Zostaje w lokalnym projects.yaml."""
     data_dir: Path = Path("data")
     out_dir: Path = Path("out")
+    brief_dir: Path = Path("brief")
+    """Ścieżka bez API: tu ląduje brief i stąd czytana jest odpowiedź asystenta."""
 
-    @field_validator("data_dir", "out_dir", mode="before")
+    @field_validator("data_dir", "out_dir", "brief_dir", mode="before")
     @classmethod
     def _expand_path(cls, value: str | Path) -> Path:
         return _expand(str(value))
@@ -122,4 +124,6 @@ def load(path: Path | None = None) -> Config:
         config.settings.data_dir = base / config.settings.data_dir
     if not config.settings.out_dir.is_absolute():
         config.settings.out_dir = base / config.settings.out_dir
+    if not config.settings.brief_dir.is_absolute():
+        config.settings.brief_dir = base / config.settings.brief_dir
     return config

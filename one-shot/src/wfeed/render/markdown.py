@@ -114,11 +114,16 @@ def render(snapshot: WeekSnapshot, run: FeedbackRun | None) -> str:
     if fb.cross_cutting:
         lines += ["## Przez wszystkie projekty", "", *_bullets(fb.cross_cutting), ""]
 
+    usage = (
+        f" · tokeny: {run.input_tokens} wejście ({run.cache_read_tokens} z cache) "
+        f"/ {run.output_tokens} wyjście"
+        if run.input_tokens
+        else ""
+    )
     lines += [
         "---",
         "",
-        f"*Model: {run.model} · tokeny: {run.input_tokens} wejście "
-        f"({run.cache_read_tokens} z cache) / {run.output_tokens} wyjście · "
+        f"*Model: {run.model}{usage} · "
         f"wygenerowano {run.generated_at.strftime('%Y-%m-%d %H:%M')}.*",
     ]
     return "\n".join(lines)

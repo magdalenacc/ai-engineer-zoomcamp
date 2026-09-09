@@ -56,6 +56,24 @@ wfeed report --to ~/Documents/"Obsidian Vault"/Notatki   # kopia notatki do vaul
 wfeed show                      # które tygodnie są już zebrane
 ```
 
+### Bez kredytów API
+
+`wfeed analyze` woła model przez API i płaci za tokeny. Jeśli nie chcesz płacić,
+ta sama droga rozpada się na dwa kroki z asystentem w czacie pośrodku:
+
+```bash
+wfeed brief                     # zapisuje brief/<tydzień>.brief.md
+# …przekazujesz brief asystentowi, zapisujesz odpowiedź jako
+#   brief/<tydzień>.feedback.json
+wfeed ingest                    # waliduje schematem i zapisuje jak wynik z API
+wfeed report
+```
+
+Brief zawiera instrukcję, schemat odpowiedzi z dopuszczalnymi wartościami pól
+i komplet danych tygodnia. `ingest` sprawdza odpowiedź **tym samym modelem
+pydantica**, którym API wymusza strukturę, więc obie drogi produkują identyczny
+obiekt i renderer nie widzi między nimi różnicy. Katalog `brief/` jest w `.gitignore`.
+
 Wybór tygodnia: `--week current` (domyślnie), `last`, `-3` (trzy tygodnie wstecz)
 albo `2026-W37`. Tydzień jest tygodniem ISO: poniedziałek–niedziela.
 
@@ -116,7 +134,8 @@ i sześciu projektach) i kilka tysięcy wyjścia. Stała instrukcja systemowa je
 cache'owana między tygodniami. Raport podaje zużycie tokenów w stopce, więc widać,
 czy budżet nie ucieka.
 
-Zbieranie i renderowanie są darmowe — `wfeed report --no-llm` daje pełne fakty bez API.
+Zbieranie i renderowanie są darmowe — `wfeed report --no-llm` daje pełne fakty bez API,
+a ścieżka `brief` → `ingest` daje pełny feedback bez ani jednego zapytania do API.
 
 ## Testy
 

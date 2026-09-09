@@ -188,3 +188,25 @@ def test_missing_api_credit_is_explained_not_echoed(snapshot, settings):
 
     with pytest.raises(AnalysisError, match="Plans & Billing"):
         analyze(snapshot, settings, client=SimpleNamespace(messages=BrokenMessages()))
+
+
+def test_brief_spells_out_allowed_enum_values(snapshot, settings):
+    """Asystent nie może zgadywać wartości pól zamkniętych."""
+    from wfeed.brief import build
+
+    text = build(snapshot, settings)
+
+    for status in ("rozpęd", "stabilnie", "zwalnia", "stoi", "uśpiony"):
+        assert f'"{status}"' in text
+    for verdict in ("zrobione", "częściowo", "nietknięte", "nieaktualne"):
+        assert f'"{verdict}"' in text
+
+
+def test_brief_and_api_share_one_schema(snapshot, settings):
+    """Obie drogi muszą produkować ten sam obiekt — inaczej renderer widzi różnicę."""
+    from wfeed.brief import build
+
+    text = build(snapshot, settings)
+
+    for name in WeeklyFeedback.model_fields:
+        assert f"`{name}`" in text

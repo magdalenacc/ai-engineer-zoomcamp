@@ -77,6 +77,46 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_brief(args: argparse.Namespace) -> int:
+    from wfeed import brief as brief_module
+
+    config, window = _load(args)
+    snapshot = WeekSnapshot.load(config.settings.data_dir, window.label)
+    if snapshot is None:
+        _say(f"Brak snapshotu dla {window.label}. Uruchom najpierw `wfeed collect`.")
+        return 1
+
+    previous = None
+    if not args.no_history:
+        previous = FeedbackRun.load(config.settings.data_dir, window_module.previous(window).label)
+
+    path = brief_module.write(snapshot, config.settings, previous)
+    _say(f"Brief: {path} ({path.stat().st_size} bajtów)")
+    _say(f"Przekaż go asystentowi, zapisz odpowiedź jako "
+         f"{config.settings.brief_dir / (window.label + '.feedback.json')}, potem `wfeed ingest`.")
+    return 0
+
+
+def cmd_ingest(args: argparse.Namespace) -> int:
+    from wfeed import brief as brief_module
+
+    config, window = _load(args)
+    try:
+        run = brief_module.ingest(
+            window.label,
+            config.settings,
+            source=Path(args.source) if args.source else None,
+            model=args.model,
+        )
+    except brief_module.IngestError as exc:
+        _say(f"Wczytanie nieudane: {exc}")
+        return 2
+
+    path = run.save(config.settings.data_dir)
+    _say(f"Feedback wczytany i zwalidowany → {path}")
+    return 0
+
+
 def cmd_report(args: argparse.Namespace) -> int:
     from wfeed.render import html as html_renderer
 
@@ -178,6 +218,15 @@ def build_parser() -> argparse.ArgumentParser:
     full.add_argument("--to")
     full.add_argument("--print", action="store_true")
     full.set_defaults(func=cmd_run)
+
+    brief = sub.add_parser("brief", help="zapisz brief do pliku zamiast wołać API")
+    brief.add_argument("--no-history", action="store_true")
+    brief.set_defaults(func=cmd_brief)
+
+    ingest = sub.add_parser("ingest", help="wczytaj odpowiedź asystenta i zwaliduj schematem")
+    ingest.add_argument("--source", help="plik z odpowiedzią (domyślnie brief/<tydzień>.feedback.json)")
+    ingest.add_argument("--model", help="czym powstał feedback — trafia do stopki raportu")
+    ingest.set_defaults(func=cmd_ingest)
 
     show = sub.add_parser("show", help="lista zebranych tygodni")
     show.set_defaults(func=cmd_show)
