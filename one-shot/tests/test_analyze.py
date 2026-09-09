@@ -171,3 +171,20 @@ def test_empty_context_sends_only_the_cached_prefix(snapshot, settings):
     analyze(snapshot, settings, client=client)
 
     assert len(client.messages.calls[0]["system"]) == 1
+
+
+def test_missing_api_credit_is_explained_not_echoed(snapshot, settings):
+    """Zerowe saldo API to najczęstszy pierwszy błąd — komunikat ma mówić co zrobić."""
+    import anthropic
+    import httpx2
+
+    class BrokenMessages:
+        def parse(self, **kwargs):
+            raise anthropic.APIStatusError(
+                "Your credit balance is too low to access the Anthropic API.",
+                response=httpx2.Response(400, request=httpx2.Request("POST", "https://api.anthropic.com")),
+                body=None,
+            )
+
+    with pytest.raises(AnalysisError, match="Plans & Billing"):
+        analyze(snapshot, settings, client=SimpleNamespace(messages=BrokenMessages()))

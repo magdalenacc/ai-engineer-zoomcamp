@@ -65,6 +65,21 @@ NO_CREDENTIALS = (
 )
 
 
+def _explain_status_error(exc: anthropic.APIStatusError) -> str:
+    """Nazywa po imieniu dwa błędy, na które trafi każdy, kto uruchomi to pierwszy raz."""
+    message = str(getattr(exc, "message", "") or exc)
+
+    if "credit balance" in message.lower():
+        return (
+            "Na koncie nie ma środków API. Subskrypcja Claude Code to co innego niż "
+            "kredyty API — doładuj je w konsoli (Plans & Billing) albo zejdź z modelu "
+            "na tańszy w projects.yaml (`model: claude-sonnet-5`)."
+        )
+    if exc.status_code == 429:
+        return "Przekroczony limit zapytań. Spróbuj za chwilę."
+    return f"API odrzuciło zapytanie ({exc.status_code}): {message}"
+
+
 def _client() -> anthropic.Anthropic:
     try:
         return anthropic.Anthropic()
@@ -101,7 +116,7 @@ def analyze(
             }],
         )
     except anthropic.APIStatusError as exc:
-        raise AnalysisError(f"API odrzuciło zapytanie ({exc.status_code}): {exc.message}") from exc
+        raise AnalysisError(_explain_status_error(exc)) from exc
     except anthropic.APIConnectionError as exc:
         raise AnalysisError(f"Nie udało się połączyć z API: {exc}") from exc
     except anthropic.AnthropicError as exc:
