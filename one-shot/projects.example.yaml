@@ -1,0 +1,56 @@
+# Przykładowa konfiguracja wfeed. Skopiuj do projects.yaml i opisz własne projekty.
+# projects.yaml jest w .gitignore — Twoje ścieżki i cele zostają u Ciebie.
+
+settings:
+  model: claude-opus-5
+  effort: high
+  max_diff_bytes: 30000     # ile znaków diffa na projekt trafia do modelu
+  max_commits: 200
+  max_notes: 60
+  max_open_tasks: 80
+  language: pl
+  data_dir: data            # snapshoty i wyniki analiz (JSON)
+  out_dir: out              # raporty .md i .html
+
+  # Opcjonalnie: kto pracuje i w jakich okolicznościach. Trafia do promptu jako
+  # kontekst, dzięki czemu feedback bierze poprawkę na realia — ile masz czasu,
+  # co jest priorytetem, czego nie oceniać. Narzędzie samo z siebie tego nie wie.
+  context: >
+    Pracuję nad tymi projektami wieczorami, około dziesięciu godzin tygodniowo.
+    Priorytetem jest projekt badawczy; reszta ma się nie rozsypać.
+
+projects:
+  # Projekt = zbiór repozytoriów git i katalogów notatek, opisany celem.
+  # `goal` jest najważniejsze: bez niego model umie tylko podsumować ruch,
+  # a nie ocenić, czy tydzień przybliżył Cię do czegokolwiek.
+
+  - name: Projekt badawczy
+    goal: >
+      Działający pipeline przetwarzania danych od surowego wejścia do wyników
+      i artykuł opisujący metodę. Cel na kwartał: pierwsze wyniki na realnym zbiorze.
+    repos:
+      - path: ~/praca/pipeline
+        name: pipeline
+      - path: ~/praca/eksperymenty
+        name: eksperymenty
+    notes:
+      - path: ~/praca/notatki-badawcze
+
+  - name: Biblioteka narzędziowa
+    goal: Wydzielić powtarzalne fragmenty pipeline'u do biblioteki z testami.
+    repos:
+      - path: ~/praca/narzedzia
+
+  # Projekt bez repozytorium jest poprawny — czasem cała praca jest w notatkach.
+  - name: Artykuł konferencyjny
+    goal: Wysłany draft przed deadline'em.
+    notes:
+      - path: ~/praca/artykul
+
+  # Projekt uśpiony: zostaw go w konfiguracji z active: false, żeby nie zaśmiecał
+  # raportu, albo zostaw aktywny, jeśli chcesz widzieć, jak długo już stoi.
+  - name: Stary pomysł
+    goal: Prototyp odłożony na później.
+    active: false
+    repos:
+      - path: ~/praca/prototyp
