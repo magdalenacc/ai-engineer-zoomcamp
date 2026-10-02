@@ -25,7 +25,8 @@ To wynik metody iteracyjnej, a nie zmiana zadania. Przebieg jest opisany w `JOUR
 | Cel narzędzia | rozliczenie z celów (główne), plan tygodnia, sygnał „bez ruchu” |
 | Źródła | lokalne repo git + katalogi notatek **oraz** komentarz użytkownika w rozmowie |
 | Struktura | obszar → 1–3 cele kwartalne; rozliczenie per cel |
-| Zapis celu | zdanie + termin + kryterium „zrobione” (kamienie pośrednie opcjonalne) |
+| Zapis celu | zdanie + termin + kryterium „zrobione” |
+| Poziom miesięczny | kamienie miesięczne przy celu kwartalnym (data + kryterium); tydzień rozlicza się z najbliższego kamienia |
 | Ocena | **bez werdyktu i skali** — opis tego, co się ruszyło względem kryterium i terminu |
 | Plan | asystent proponuje, użytkownik poprawia lub zatwierdza, za tydzień rozliczenie |
 | Rytuał | komenda `/tydzien` w prywatnym katalogu asystenta (Claude Code) |
@@ -70,6 +71,16 @@ cele:
 Tabela celów kwartalnych dostaje kolumny **id**, **termin** i **kryterium „zrobione”**.
 `id` musi się zgadzać z kluczem w `zrodla.yaml`. Ten plik czyta asystent, nie parser.
 
+Pod tabelą, per cel, lista kamieni miesięcznych (opcjonalna, ale zalecana):
+
+```markdown
+**prototyp-parsera** — kamienie:
+- do 31.10: parser czyta format wejściowy bez błędów na 10 próbkach
+- do 30.11: parser przechodzi 50 próbek
+```
+
+Cel bez kamieni jest rozliczany względem terminu kwartalnego.
+
 ### 4. `.claude/commands/tydzien.md` (prywatny, już istnieje, do rozbudowy)
 
 Przebieg:
@@ -81,7 +92,8 @@ Przebieg:
 4. **Rozliczenie planu** z poprzedniego tygodnia: `[x]` / `[~]` / `[ ]`, bez oceny.
    Powód przy `[ ]` jest opcjonalny.
 5. **Cele**: przy każdym celu z ruchem 1–2 zdania o tym, co przesunęło się w stronę
-   kryterium, i ile zostało do terminu. Cele bez ruchu idą w jednej linijce, bez komentarza.
+   **najbliższego kamienia miesięcznego** (albo kryterium kwartalnego, gdy kamieni brak),
+   i ile zostało do jego daty. Cele bez ruchu idą w jednej linijce, bez komentarza.
 6. **Plan**: propozycja 1–3 rzeczy, które użytkownik poprawia lub zatwierdza.
 7. **Zapis**: diff do `logi/RRRR-Wnn.md` i wiersz do logu w `kontekst.md`, zapisywany
    dopiero po zgodzie.
@@ -101,7 +113,7 @@ Energia: 3
 - [ ] … — powód: …
 
 ## Cele
-- prototyp-parsera (do 15.12; zrobione = parser przechodzi 50 próbek): …
+- prototyp-parsera (kamień do 31.10: 10 próbek bez błędów; kwartał do 15.12): …
 - bez ruchu: artykul-metoda
 
 ## Plan na W41
@@ -135,17 +147,17 @@ Jedyną strukturą czytaną w kolejnym tygodniu są checkboxy w sekcji „Plan n
 ## Zakres wersji pierwszej
 
 W zakresie: `collect`, `zrodla.example.yaml`, rozbudowany `tydzien.md`, kolumny id, termin
-i kryterium w tabeli celów.
+i kryterium w tabeli celów, kamienie miesięczne przy celach.
 
 Poza zakresem: diffy w snapshocie, raport HTML, wywołanie API, automatyczne uruchamianie,
-trendy między tygodniami, Zotero.
+trendy między tygodniami, Zotero, przeglądy miesięczne i kwartalne (patrz „Następne kroki”).
 
 Zależność `anthropic` z `pyproject.toml` przestaje być potrzebna i zostanie usunięta.
 
 ## Warunek wstępny (poza kodem)
 
-Przed pierwszym `/tydzien`: ustalić cele Q4 (id, termin, kryterium) w `kontekst.md`
-i wypełnić `zrodla.yaml`. Cele Q3 wygasły.
+Przed pierwszym `/tydzien`: ustalić cele Q4 (id, termin, kryterium, kamienie na październik
+i listopad) w `kontekst.md` i wypełnić `zrodla.yaml`. Cele Q3 wygasły.
 
 ## Kiedy uznamy, że działa
 
@@ -153,3 +165,16 @@ i wypełnić `zrodla.yaml`. Cele Q3 wygasły.
 - Przy każdym celu z ruchem jest odwołanie do konkretnego commita, notatki albo komentarza.
 - Plan z poprzedniego tygodnia jest rozliczony punkt po punkcie.
 - Log tygodnia da się przeczytać bez czatu.
+
+## Następne kroki (po pierwszym miesiącu logów)
+
+Decyzja o budowie zapada po ok. 4 prawdziwych przebiegach `/tydzien`, kiedy będzie
+widać, czego w praktyce brakuje. Kierunek jest już ustalony:
+
+- **`/miesiac`**: czyta logi tygodniowe z miesiąca i kamienie miesięczne, rozlicza kamienie
+  (`[x]` / `[~]` / `[ ]`), proponuje kamienie na kolejny miesiąc do zatwierdzenia i zapisuje
+  `logi/RRRR-MM.md` po zgodzie.
+- **`/kwartal`**: czyta logi miesięczne, rozlicza cele kwartalne względem kryteriów
+  „zrobione” i prowadzi ustalenie celów na kolejny kwartał.
+- **`wfeed-chat collect --month RRRR-MM`**: ten sam snapshot dla okresu miesięcznego,
+  dodawany razem z `/miesiac`. Kolektor nie zmienia modelu danych, zmienia się tylko okno czasowe.
