@@ -1,0 +1,464 @@
+# Kolektor faktów `wfeed-chat collect` — plan implementacji
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** CLI `wfeed-chat collect`, które z `zrodla.yaml` i tygodnia ISO buduje `snapshot.json` z samymi faktami per cel, oraz rozbudowana komenda `/tydzien`, która z niego korzysta.
+
+**Architecture:** Cztery niezależne moduły czystych funkcji: tydzień, konfiguracja, fakty z gita, fakty z notatek. Składa je `snapshot.py`, a `cli.py` jest cienką warstwą argparse. Nic nie woła modelu. Ocenę robi asystent w rozmowie, poza tym repo.
+
+**Tech Stack:** Python 3.11, pydantic 2, PyYAML, `git` przez `subprocess`, pytest.
+
+**Spec:** `docs/superpowers/specs/2026-10-02-tydzien-collect-design.md`
+
+## Global Constraints
+
+- `requires-python = ">=3.11"`. Zależności runtime: tylko `pydantic>=2.7` i `PyYAML>=6.0` (`anthropic` usunąć).
+- Kod, przykłady i testy bez prywatnych nazw i ścieżek; tylko wymyślone (`prototyp-parsera`, `~/projekty/parser`).
+- Tydzień = tydzień ISO, poniedziałek 00:00 do następnego poniedziałku 00:00, przedział `[od, do)`, w strefie lokalnej.
+- Commity filtrowane po **dacie commitera** (`%cI`), nie autora.
+- JSON zapisywany w UTF-8 z `ensure_ascii=False`: polskie tematy commitów mają być czytelne.
+- Klucze snapshotu po polsku, zgodnie ze specyfikacją: `tydzien`, `od`, `do`, `cele`, `ostrzezenia`.
+- Commity: tylko trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, **bez** `Claude-Session`.
+- Po każdym zadaniu: wpis w `JOURNAL.md` w formacie z jego nagłówka (Prompt / Co powstało / Decyzja / Poprawka).
+- Wszystkie komendy z katalogu `course/with-chat-assistant`. Testy: `.venv/bin/python -m pytest`.
+
+## Review Focus
+
+1. **Repo bez żadnego commita** (świeży `git init`): brak crasha, `dni_od_ostatniego_commita = null`, pusta lista commitów. Test w zadaniu 3.
+2. **Commit ze strefą inną niż lokalna** (`+00:00` przy lokalnym `+02:00`) blisko granicy tygodnia: o przynależności decyduje moment w czasie, nie zapis godziny. Test w zadaniu 3.
+3. **Katalog notatek z ukrytymi podkatalogami** (`.git`, `.obsidian`) i plikami innymi niż `.md`: pomijane. Test w zadaniu 4.
+4. **Ta sama ścieżka jako repo i jako notatki** jednego celu (spec to dopuszcza): obie sekcje wypełnione, bez ostrzeżeń. Test w zadaniu 5.
+5. **Ścieżka w `zrodla.yaml` wskazująca plik zamiast katalogu**: ostrzeżenie, nie wyjątek. Test w zadaniu 5.
+
+---
+
+### Task 1: Tydzień ISO i sprzątanie szkieletu
+
+**Files:**
+- Create: `src/wfeed_chat/week.py`
+- Test: `tests/test_week.py`
+- Delete: `tests/test_placeholder.py`
+- Modify: `pyproject.toml` (usunąć `"anthropic>=1.0"` z `dependencies`)
+
+**Interfaces:**
+- Produces:
+  - `@dataclass(frozen=True) class Week: year: int; number: int; start: datetime; end: datetime` (aware, `end` wyłączny), property `label -> str` (`"2026-W40"`)
+  - `parse_week(spec: str, today: date, tz: tzinfo | None = None) -> Week`, gdzie `tz=None` oznacza lokalną strefę systemu
+  - `class WeekError(ValueError)`
+
+- [ ] **Step 1: Środowisko**
+
+Run: `uv venv --python 3.11 .venv && uv pip install --python .venv/bin/python -e ".[dev]"`
+Expected: instalacja bez błędów (po usunięciu `anthropic` z `pyproject.toml`).
+
+- [ ] **Step 2: Napisz testy, które nie przechodzą**
+
+```python
+TZ = timezone(timedelta(hours=2))
+TODAY = date(2026, 10, 2)  # czwartek, 2026-W40
+
+def test_current():
+    w = parse_week("current", TODAY, TZ)
+    assert w.label == "2026-W40"
+    assert w.start == datetime(2026, 9, 28, tzinfo=TZ)
+    assert w.end == datetime(2026, 10, 5, tzinfo=TZ)
+
+def test_last_and_relative():
+    assert parse_week("last", TODAY, TZ).label == "2026-W39"
+    assert parse_week("-3", TODAY, TZ).label == "2026-W37"
+
+def test_explicit():
+    assert parse_week("2026-W01", TODAY, TZ).start == datetime(2025, 12, 29, tzinfo=TZ)
+
+def test_year_boundary_relative():
+    assert parse_week("last", date(2027, 1, 5), TZ).label == "2026-W53"
+
+@pytest.mark.parametrize("bad", ["", "W40", "2026-W54", "+1", "next"])
+def test_invalid(bad):
+    with pytest.raises(WeekError):
+        parse_week(bad, TODAY, TZ)
+```
+
+- [ ] **Step 3: Uruchom i potwierdź porażkę**
+
+Run: `.venv/bin/python -m pytest tests/test_week.py -v`
+Expected: FAIL, `ModuleNotFoundError: wfeed_chat.week`
+
+- [ ] **Step 4: Zaimplementuj `parse_week` i `Week` w `src/wfeed_chat/week.py`**
+
+Przesunięcia liczone przez `date.fromisocalendar` i `timedelta(weeks=n)`. Walidacja `RRRR-Wnn` przez `fromisocalendar`, który rzuca `ValueError`; zamienić go na `WeekError`.
+
+- [ ] **Step 5: Uruchom testy**
+
+Run: `.venv/bin/python -m pytest -v`
+Expected: wszystkie PASS.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git rm tests/test_placeholder.py
+git add pyproject.toml src/wfeed_chat/week.py tests/test_week.py JOURNAL.md
+git commit -m "Tydzień ISO jako przedział [od, do) w lokalnej strefie"
+```
+
+---
+
+### Task 2: Konfiguracja źródeł (`zrodla.yaml`)
+
+**Files:**
+- Create: `src/wfeed_chat/config.py`
+- Create: `zrodla.example.yaml`
+- Modify: `.gitignore` (dodać `zrodla.yaml`, usunąć nieaktualne `projects.yaml`, `out/`, `data/`)
+- Test: `tests/test_config.py`
+
+**Interfaces:**
+- Produces:
+  - `class GoalSources(BaseModel): repos: list[Path] = []; notes: list[Path] = []` z `extra="forbid"`; ścieżki rozwijane przez `os.path.expandvars` + `expanduser` w walidatorze
+  - `class Sources(BaseModel): cele: dict[str, GoalSources]` z `extra="forbid"`, `cele` wymagane i niepuste
+  - `load_sources(path: Path) -> Sources`
+  - `class ConfigError(Exception)`: komunikat zawiera nazwę pliku i ścieżkę do błędnego pola (np. `cele.prototyp-parsera.repo`)
+
+- [ ] **Step 1: Napisz testy, które nie przechodzą**
+
+```python
+def test_loads_and_expands_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    f = write(tmp_path, "cele:\n  prototyp-parsera:\n    repos: [~/projekty/parser]\n")
+    s = load_sources(f)
+    assert s.cele["prototyp-parsera"].repos == [tmp_path / "projekty/parser"]
+    assert s.cele["prototyp-parsera"].notes == []
+
+def test_unknown_key_names_location(tmp_path):
+    f = write(tmp_path, "cele:\n  prototyp-parsera:\n    repo: [~/x]\n")
+    with pytest.raises(ConfigError, match=r"prototyp-parsera.*repo"):
+        load_sources(f)
+
+@pytest.mark.parametrize("text", ["", "projects: []\n", "cele: {}\n", "cele: [1, 2]\n", ":\n- ["])
+def test_invalid_files(tmp_path, text):
+    with pytest.raises(ConfigError):
+        load_sources(write(tmp_path, text))
+
+def test_missing_paths_are_not_config_errors(tmp_path):
+    f = write(tmp_path, "cele:\n  a:\n    notes: [/nie/istnieje]\n")
+    assert load_sources(f).cele["a"].notes == [Path("/nie/istnieje")]
+
+def test_example_file_is_valid():
+    load_sources(Path(__file__).parent.parent / "zrodla.example.yaml")
+```
+
+(`write(tmp_path, text) -> Path` to lokalny helper zapisujący `zrodla.yaml`.)
+
+- [ ] **Step 2: Uruchom i potwierdź porażkę**
+
+Run: `.venv/bin/python -m pytest tests/test_config.py -v`
+Expected: FAIL, `ModuleNotFoundError: wfeed_chat.config`
+
+- [ ] **Step 3: Zaimplementuj `config.py` i `zrodla.example.yaml`**
+
+Błąd YAML (`yaml.YAMLError`) i `ValidationError` zamienić na `ConfigError`. Dla `ValidationError` lokalizacja pochodzi z `err["loc"]` połączonego kropkami. Przykład: dwa cele z wymyślonymi nazwami jak w specyfikacji (`prototyp-parsera` z repo i notatkami, `artykul-metoda` tylko z notatkami).
+
+- [ ] **Step 4: Uruchom testy**
+
+Run: `.venv/bin/python -m pytest -v`
+Expected: wszystkie PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/wfeed_chat/config.py zrodla.example.yaml .gitignore tests/test_config.py JOURNAL.md
+git commit -m "Konfiguracja źródeł: cel → repo i notatki, walidacja z miejscem błędu"
+```
+
+---
+
+### Task 3: Fakty z repozytorium git
+
+**Files:**
+- Create: `src/wfeed_chat/git_facts.py`
+- Create: `tests/conftest.py` (fixture'y do budowy repo)
+- Test: `tests/test_git_facts.py`
+
+**Interfaces:**
+- Consumes: `Week` (Task 1)
+- Produces:
+  - `class Commit(BaseModel): data: datetime; temat: str; plikow: int`
+  - `class RepoFacts(BaseModel): sciezka: str; commity: list[Commit]; niezacommitowane: list[str]; niewypchniete: int | None; dni_od_ostatniego_commita: int | None`
+  - `collect_repo(path: Path, week: Week, now: datetime) -> tuple[RepoFacts | None, list[str]]`: drugi element to opisy problemów po polsku; `None` gdy ścieżka nie istnieje albo nie jest repo
+- Fixture'y w `conftest.py`, używane też w Task 5:
+  - `git_repo(tmp_path) -> Path`: `git init` z ustawionym `user.name`/`user.email`
+  - `commit(repo: Path, message: str, when: str, files: dict[str, str]) -> None`: `when` w ISO 8601 ustawiane jako `GIT_AUTHOR_DATE` i `GIT_COMMITTER_DATE`
+
+- [ ] **Step 1: Napisz testy, które nie przechodzą**
+
+`WEEK = parse_week("2026-W40", date(2026, 10, 2), TZ)`, `NOW = datetime(2026, 10, 4, 12, tzinfo=TZ)`, `TZ = +02:00`.
+
+```python
+def test_commits_in_week_by_committer_date(git_repo):
+    commit(git_repo, "poprzedni tydzień", "2026-09-27T23:59:00+02:00", {"a.txt": "1"})
+    commit(git_repo, "Zażółć gęślą", "2026-09-28T00:00:00+02:00", {"a.txt": "2", "b.txt": "x"})
+    commit(git_repo, "następny tydzień", "2026-10-05T00:00:00+02:00", {"a.txt": "3"})
+    facts, problems = collect_repo(git_repo, WEEK, NOW)
+    assert [c.temat for c in facts.commity] == ["Zażółć gęślą"]
+    assert facts.commity[0].plikow == 2
+    assert problems == ["brak upstreamu — nie wiadomo, co jest niewypchnięte"]
+
+def test_other_timezone_at_boundary(git_repo):
+    # 2026-09-27T22:30Z == 2026-09-28T00:30+02:00 → w tygodniu
+    commit(git_repo, "z UTC", "2026-09-27T22:30:00+00:00", {"a.txt": "1"})
+    facts, _ = collect_repo(git_repo, WEEK, NOW)
+    assert [c.temat for c in facts.commity] == ["z UTC"]
+
+def test_uncommitted_and_days_since(git_repo):
+    commit(git_repo, "stary", "2026-09-30T10:00:00+02:00", {"a.txt": "1"})
+    (git_repo / "nowy.md").write_text("x")
+    facts, _ = collect_repo(git_repo, WEEK, NOW)
+    assert facts.niezacommitowane == ["nowy.md"]
+    assert facts.dni_od_ostatniego_commita == 4
+
+def test_unpushed_against_local_remote(git_repo, tmp_path):
+    commit(git_repo, "wypchnięty", "2026-09-29T10:00:00+02:00", {"a.txt": "1"})
+    origin = tmp_path / "origin.git"
+    run(["git", "init", "--bare", origin]); run(["git", "-C", git_repo, "remote", "add", "origin", origin])
+    run(["git", "-C", git_repo, "push", "-u", "origin", "HEAD"])
+    commit(git_repo, "lokalny 1", "2026-09-30T10:00:00+02:00", {"a.txt": "2"})
+    commit(git_repo, "lokalny 2", "2026-10-01T10:00:00+02:00", {"a.txt": "3"})
+    facts, problems = collect_repo(git_repo, WEEK, NOW)
+    assert facts.niewypchniete == 2 and problems == []
+
+def test_empty_repo(git_repo):
+    facts, _ = collect_repo(git_repo, WEEK, NOW)
+    assert facts.commity == [] and facts.dni_od_ostatniego_commita is None
+
+def test_not_a_repo_and_missing(tmp_path):
+    assert collect_repo(tmp_path, WEEK, NOW) == (None, ["to nie jest repozytorium git"])
+    assert collect_repo(tmp_path / "brak", WEEK, NOW) == (None, ["ścieżka nie istnieje"])
+```
+
+- [ ] **Step 2: Uruchom i potwierdź porażkę**
+
+Run: `.venv/bin/python -m pytest tests/test_git_facts.py -v`
+Expected: FAIL, `ModuleNotFoundError: wfeed_chat.git_facts`
+
+- [ ] **Step 3: Zaimplementuj `collect_repo` w `src/wfeed_chat/git_facts.py`**
+
+Komendy przez `subprocess.run(["git", "-C", path, ...], capture_output=True, text=True)`:
+- commity: `git log --since=<od - 1 dzień> --format=%x1e%cI%x1f%s --name-only`, a potem filtr w Pythonie `week.start <= data < week.end`. Margines dnia łapie różnice stref, ostateczny filtr jest dokładny.
+- niezacommitowane: `git status --porcelain`, ścieżka bez dwuznakowego prefiksu.
+- niewypchnięte: `git rev-list --count @{u}..HEAD`. Niezerowy kod wyjścia daje `None` i problem z testu.
+- ostatni commit: `git log -1 --format=%cI`. Niezerowy kod (puste repo) daje `None`, bez problemu.
+- `dni_od_ostatniego_commita = (now - data).days`.
+
+- [ ] **Step 4: Uruchom testy**
+
+Run: `.venv/bin/python -m pytest -v`
+Expected: wszystkie PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/wfeed_chat/git_facts.py tests/conftest.py tests/test_git_facts.py JOURNAL.md
+git commit -m "Fakty z gita: commity tygodnia po dacie commitera, stan lokalny"
+```
+
+---
+
+### Task 4: Fakty z katalogu notatek
+
+**Files:**
+- Create: `src/wfeed_chat/note_facts.py`
+- Test: `tests/test_note_facts.py`
+
+**Interfaces:**
+- Consumes: `Week` (Task 1)
+- Produces:
+  - `class NoteChange(BaseModel): sciezka: str; tytul: str`, gdzie `sciezka` jest względna do katalogu notatek
+  - `class NotesFacts(BaseModel): sciezka: str; zmienione: list[NoteChange]; otwarte_checkboxy: int`
+  - `collect_notes(path: Path, week: Week) -> tuple[NotesFacts | None, list[str]]`: problemy `"ścieżka nie istnieje"`, `"to nie jest katalog"`
+
+- [ ] **Step 1: Napisz testy, które nie przechodzą**
+
+```python
+def test_changed_in_week_with_titles(tmp_path):
+    note(tmp_path, "a.md", "# Plan badań\n- [ ] krok\n", mtime="2026-09-30T12:00:00+02:00")
+    note(tmp_path, "sub/b.md", "bez nagłówka\n", mtime="2026-09-29T08:00:00+02:00")
+    note(tmp_path, "stara.md", "# Stara\n- [ ] x\n- [x] y\n", mtime="2026-09-01T12:00:00+02:00")
+    facts, problems = collect_notes(tmp_path, WEEK)
+    assert sorted((n.sciezka, n.tytul) for n in facts.zmienione) == [("a.md", "Plan badań"), ("sub/b.md", "b")]
+    assert facts.otwarte_checkboxy == 2   # z całego katalogu, nie tylko zmienionych
+    assert problems == []
+
+def test_skips_hidden_dirs_and_non_markdown(tmp_path):
+    note(tmp_path, ".obsidian/workspace.md", "- [ ] x", mtime="2026-09-30T12:00:00+02:00")
+    note(tmp_path, ".git/x.md", "- [ ] x", mtime="2026-09-30T12:00:00+02:00")
+    note(tmp_path, "obraz.png", "- [ ] x", mtime="2026-09-30T12:00:00+02:00")
+    facts, _ = collect_notes(tmp_path, WEEK)
+    assert facts.zmienione == [] and facts.otwarte_checkboxy == 0
+
+def test_indented_checkboxes_count(tmp_path):
+    note(tmp_path, "a.md", "  - [ ] wcięty\n* [ ] gwiazdka\n- [X] zrobione\n", mtime="2026-09-01T00:00:00+02:00")
+    assert collect_notes(tmp_path, WEEK)[0].otwarte_checkboxy == 2
+
+def test_missing_and_file(tmp_path):
+    (tmp_path / "plik.md").write_text("x")
+    assert collect_notes(tmp_path / "brak", WEEK) == (None, ["ścieżka nie istnieje"])
+    assert collect_notes(tmp_path / "plik.md", WEEK) == (None, ["to nie jest katalog"])
+```
+
+(`note(root, rel, text, mtime)` to lokalny helper: tworzy plik i ustawia `os.utime`.)
+
+- [ ] **Step 2: Uruchom i potwierdź porażkę**
+
+Run: `.venv/bin/python -m pytest tests/test_note_facts.py -v`
+Expected: FAIL, `ModuleNotFoundError: wfeed_chat.note_facts`
+
+- [ ] **Step 3: Zaimplementuj `collect_notes` w `src/wfeed_chat/note_facts.py`**
+
+`os.walk` z usuwaniem z `dirs` nazw zaczynających się od `.`; tylko `*.md`. Checkbox to regex `^\s*[-*] \[ \]`. Tytuł to pierwsza linia zaczynająca się od `# `, w przeciwnym razie `Path.stem`. Pliki czytane z `errors="replace"`.
+
+- [ ] **Step 4: Uruchom testy**
+
+Run: `.venv/bin/python -m pytest -v`
+Expected: wszystkie PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/wfeed_chat/note_facts.py tests/test_note_facts.py JOURNAL.md
+git commit -m "Fakty z notatek: zmienione w tygodniu i otwarte checkboxy"
+```
+
+---
+
+### Task 5: Snapshot i CLI `collect`
+
+**Files:**
+- Create: `src/wfeed_chat/snapshot.py`, `src/wfeed_chat/cli.py`
+- Test: `tests/test_snapshot.py`, `tests/test_cli.py`
+- Modify: `README.md`: sekcje „Uruchomienie” i nowa „Użycie”; specyfikację z README zostawić, dopisać pod nią odsyłacz do `docs/superpowers/specs/2026-10-02-tydzien-collect-design.md` z jednym zdaniem, że zakres się zmienił
+
+**Interfaces:**
+- Consumes: `Week`, `parse_week`, `WeekError` (1); `Sources`, `load_sources`, `ConfigError` (2); `collect_repo`, `RepoFacts` (3); `collect_notes`, `NotesFacts` (4)
+- Produces:
+  - `class Ostrzezenie(BaseModel): cel: str; sciezka: str; problem: str`
+  - `class GoalFacts(BaseModel): repos: list[RepoFacts]; notatki: list[NotesFacts]`
+  - `class Snapshot(BaseModel): tydzien: str; od: datetime; do: datetime; wygenerowano: datetime; cele: dict[str, GoalFacts]; ostrzezenia: list[Ostrzezenie]`
+  - `build_snapshot(sources: Sources, week: Week, now: datetime) -> Snapshot`
+  - `main(argv: list[str] | None = None) -> int`, podkomenda `collect --config PATH --week SPEC [--out PATH]`; `--week` domyślnie `current`; bez `--out` JSON na stdout; z `--out` tworzy katalogi nadrzędne i wypisuje ścieżkę. Kody wyjścia: `0` (także z ostrzeżeniami), `2` dla `ConfigError`/`WeekError` z komunikatem na stderr.
+
+- [ ] **Step 1: Napisz testy, które nie przechodzą**
+
+```python
+# test_snapshot.py
+def test_groups_by_goal_and_collects_warnings(git_repo, tmp_path):
+    commit(git_repo, "praca", "2026-09-30T10:00:00+02:00", {"n.md": "# N\n"})
+    plik = tmp_path / "plik.txt"; plik.write_text("x")
+    sources = Sources(cele={
+        "prototyp-parsera": GoalSources(repos=[git_repo], notes=[git_repo]),   # ta sama ścieżka
+        "artykul-metoda": GoalSources(notes=[plik, tmp_path / "brak"]),
+    })
+    snap = build_snapshot(sources, WEEK, NOW)
+    p = snap.cele["prototyp-parsera"]
+    assert len(p.repos) == 1 and len(p.notatki) == 1
+    assert snap.cele["artykul-metoda"].notatki == []
+    assert {(o.cel, o.problem) for o in snap.ostrzezenia} >= {
+        ("artykul-metoda", "to nie jest katalog"),
+        ("artykul-metoda", "ścieżka nie istnieje"),
+    }
+    assert not any(o.cel == "prototyp-parsera" and "katalog" in o.problem for o in snap.ostrzezenia)
+
+# test_cli.py
+def test_collect_writes_utf8_json(tmp_path, git_repo):
+    commit(git_repo, "Zażółć", "<teraz w bieżącym tygodniu>", {"a": "1"})
+    cfg = write_cfg(tmp_path, {"cel": {"repos": [str(git_repo)]}})
+    out = tmp_path / "logi/snapshots/x.json"
+    assert main(["collect", "--config", str(cfg), "--out", str(out)]) == 0
+    text = out.read_text(encoding="utf-8")
+    assert "Zażółć" in text                     # bez \u escape
+    assert json.loads(text)["cele"]["cel"]["repos"][0]["commity"][0]["temat"] == "Zażółć"
+
+def test_bad_config_exit_2(tmp_path, capsys):
+    cfg = tmp_path / "z.yaml"; cfg.write_text("cele:\n  a:\n    repo: []\n")
+    assert main(["collect", "--config", str(cfg)]) == 2
+    assert "repo" in capsys.readouterr().err
+
+def test_bad_week_exit_2(tmp_path):
+    cfg = write_cfg(tmp_path, {"a": {}})
+    assert main(["collect", "--config", str(cfg), "--week", "next"]) == 2
+```
+
+W `test_collect_writes_utf8_json` datę commita brać z `datetime.now().astimezone()`, żeby trafiła w `--week current`.
+
+- [ ] **Step 2: Uruchom i potwierdź porażkę**
+
+Run: `.venv/bin/python -m pytest tests/test_snapshot.py tests/test_cli.py -v`
+Expected: FAIL, `ModuleNotFoundError`
+
+- [ ] **Step 3: Zaimplementuj `snapshot.py` i `cli.py`**
+
+Serializacja: `json.dumps(snap.model_dump(mode="json"), ensure_ascii=False, indent=2)`. `cli.main` woła `parse_week(spec, date.today())` i `build_snapshot(..., datetime.now().astimezone())`.
+
+- [ ] **Step 4: Uruchom całość i sprawdź ręcznie**
+
+Run: `.venv/bin/python -m pytest -v`
+Expected: wszystkie PASS.
+
+Run: `.venv/bin/wfeed-chat collect --config zrodla.example.yaml --week last`
+Expected: kod 0, JSON na stdout, ostrzeżenia `ścieżka nie istnieje` dla wymyślonych ścieżek.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/wfeed_chat/snapshot.py src/wfeed_chat/cli.py tests/test_snapshot.py tests/test_cli.py README.md JOURNAL.md
+git commit -m "wfeed-chat collect: snapshot faktów per cel z ostrzeżeniami"
+```
+
+---
+
+### Task 6: `/tydzien` w prywatnym katalogu asystenta
+
+Poza tym repo: pliki w prywatnym katalogu asystenta (dalej `$ASYSTENT`, prawdziwą ścieżkę zna osoba wykonująca), który nie ma remote'a. **Nic stąd nie trafia do repo kursu.**
+Zgodnie z `$ASYSTENT/CLAUDE.md` każda zmiana jest pokazywana jako diff i zapisywana dopiero po zgodzie użytkowniczki.
+
+**Files:**
+- Modify: `$ASYSTENT/.claude/commands/tydzien.md`
+- Create: `$ASYSTENT/zrodla.yaml` (szkielet z id celów, ścieżki wypełnia użytkowniczka)
+- Create: `$ASYSTENT/logi/snapshots/` (katalog)
+
+**Interfaces:**
+- Consumes: `wfeed-chat collect --config $ASYSTENT/zrodla.yaml --week <spec> --out $ASYSTENT/logi/snapshots/<RRRR-Wnn>.json` (Task 5)
+
+- [ ] **Step 1: Zainstaluj CLI tak, żeby było widoczne spoza venv**
+
+Run: `uv tool install --editable ~/kursy/ai-engineer-zoomcamp/course/with-chat-assistant`
+Expected: `wfeed-chat --help` działa z dowolnego katalogu.
+
+- [ ] **Step 2: Przepisz `tydzien.md` według kroków 1–7 ze specyfikacji (sekcja „Składniki”, punkt 4)**
+
+Zachować frontmatter `description` i ton z obecnej wersji (bez oceny, po jednym pytaniu). Do zawarcia:
+- dokładna komenda z Interfaces;
+- czytanie najnowszego `logi/RRRR-Wnn.md` przed bieżącym tygodniem;
+- skrót przy energii 1–2;
+- format logu ze specyfikacji, sekcja „logi/RRRR-Wnn.md”;
+- sprawdzenie zgodności id celów: `zrodla.yaml` ↔ tabela w `kontekst.md`;
+- rozliczanie z najbliższego kamienia miesięcznego.
+
+- [ ] **Step 3: Pokaż diff użytkowniczce, zapisz po zgodzie**
+
+- [ ] **Step 4: Próba na sucho**
+
+Run: `wfeed-chat collect --config $ASYSTENT/zrodla.yaml --week last`
+Expected: kod 0. Jeśli `zrodla.yaml` ma jeszcze puste ścieżki, wynikiem jest kod 2 z czytelnym komunikatem, a nie traceback.
+
+- [ ] **Step 5: Wpis w `JOURNAL.md` (repo kursu), bez prywatnych ścieżek, i commit dziennika**
+
+```bash
+git add JOURNAL.md
+git commit -m "Dziennik: podpięcie kolektora pod tygodniowy rytuał"
+```
+
+---
+
+## Poza tym planem
+
+- **Cele Q4 z kamieniami miesięcznymi w `kontekst.md`** i ścieżki w `zrodla.yaml`: osobna rozmowa z użytkowniczką, warunek pierwszego prawdziwego `/tydzien`.
+- `/miesiac`, `/kwartal` i `collect --month`: sekcja „Następne kroki” w specyfikacji, po około 4 tygodniach logów.
