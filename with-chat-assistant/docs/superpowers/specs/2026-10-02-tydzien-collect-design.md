@@ -40,7 +40,8 @@ To wynik metody iteracyjnej, a nie zmiana zadania. Przebieg jest opisany w `JOUR
 Wejście: plik źródeł (`zrodla.yaml`) i tydzień ISO (`current`, `last`, `-N`, `RRRR-Wnn`).
 Wyjście: `snapshot.json` zawierający wyłącznie fakty, pogrupowane per cel:
 
-- commity w tygodniu: data commitera, repo, temat, liczba zmienionych plików,
+- commity w tygodniu ze wszystkich gałęzi lokalnych i zdalnych: data commitera, repo,
+  gałąź, temat, liczba zmienionych plików,
 - niezacommitowane pliki, commity niewypchnięte na upstream,
 - dni od ostatniego commita w każdym repo,
 - notatki `.md` zmienione w tygodniu (ścieżka, tytuł = pierwszy nagłówek albo nazwa pliku),

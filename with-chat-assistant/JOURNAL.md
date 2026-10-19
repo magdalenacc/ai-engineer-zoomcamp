@@ -37,3 +37,24 @@ Zamiast budować rytuał od zera, narzędzie stało się kolektorem faktów dla 
 Przez to **specyfikacja przestała być wspólna z one-shot**: odpadło wywołanie API
 i raport HTML. Pierwsza obserwacja do porównania: metoda iteracyjna zmieniła nie tylko
 sposób budowy, ale samo zadanie. One-shot zbudował dokładnie to, o co go poproszono.
+
+## 2 — przegląd planu przed wykonaniem (2026-10-19)
+
+**Prompt:** „Przejrzyjmy najpierw plan” — przegląd planu z 2026-10-02 względem specyfikacji,
+zanim cokolwiek zostanie zaimplementowane.
+**Co powstało:** poprawki w `docs/superpowers/plans/2026-10-02-tydzien-collect.md`
+i jedno zdanie w specyfikacji. Bez kodu.
+**Decyzja:** model znalazł luki w testach i edge case'y, a jedną decyzję odesłał do mnie:
+czy liczyć commity tylko z HEAD, czy ze wszystkich gałęzi. Wybrałam wszystkie gałęzie
+z nazwą gałęzi przy commicie, bo narzędzie ma odpowiadać na pytanie, czy przy celu coś się
+ruszyło, a praca na gałęzi pobocznej to też ruch. Model doprecyzował to sam:
+`--branches --remotes` zamiast `--all`, bo `--all` wciąga schowek (`refs/stash`).
+**Poprawka:** plan przeszedł przez własny self-review, a mimo to miał dziury, które wyszły
+dopiero przy czytaniu z kontekstem środowiska:
+- tydzień ze zmianą czasu (W43, 25.10) — testy używały stałego `+02:00`;
+- test „po dacie commitera” ustawiał obie daty jednakowo, więc niczego nie rozróżniał;
+- `git status` cytuje polskie nazwy plików jako `\305\274`;
+- brak testu dla nieistniejącego pliku konfiguracji (traceback zamiast kodu 2);
+- brak granicy „niedziela 23:59”, której wymagała specyfikacja.
+Obserwacja do porównania z one-shot: tam nikt nie czytał planu, więc tych rzeczy nikt
+by nie zauważył przed pierwszym uruchomieniem.

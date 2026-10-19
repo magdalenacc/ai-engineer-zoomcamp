@@ -16,6 +16,9 @@
 - Kod, przykłady i testy bez prywatnych nazw i ścieżek; tylko wymyślone (`prototyp-parsera`, `~/projekty/parser`).
 - Tydzień = tydzień ISO, poniedziałek 00:00 do następnego poniedziałku 00:00, przedział `[od, do)`, w strefie lokalnej.
 - Commity filtrowane po **dacie commitera** (`%cI`), nie autora.
+- Commity zbierane ze **wszystkich gałęzi lokalnych i zdalnych** (`--branches --remotes`), nie tylko z HEAD. Nie `--all`, bo to wciąga `refs/stash`.
+- Ścieżki z gita bez cytowania ósemkowego: `-c core.quotePath=false`, bo nazwy plików bywają polskie.
+- Testy gita odizolowane od konfiguracji użytkowniczki: `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1`.
 - JSON zapisywany w UTF-8 z `ensure_ascii=False`: polskie tematy commitów mają być czytelne.
 - Klucze snapshotu po polsku, zgodnie ze specyfikacją: `tydzien`, `od`, `do`, `cele`, `ostrzezenia`.
 - Commity: tylko trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, **bez** `Claude-Session`.
@@ -27,8 +30,10 @@
 1. **Repo bez żadnego commita** (świeży `git init`): brak crasha, `dni_od_ostatniego_commita = null`, pusta lista commitów. Test w zadaniu 3.
 2. **Commit ze strefą inną niż lokalna** (`+00:00` przy lokalnym `+02:00`) blisko granicy tygodnia: o przynależności decyduje moment w czasie, nie zapis godziny. Test w zadaniu 3.
 3. **Katalog notatek z ukrytymi podkatalogami** (`.git`, `.obsidian`) i plikami innymi niż `.md`: pomijane. Test w zadaniu 4.
-4. **Ta sama ścieżka jako repo i jako notatki** jednego celu (spec to dopuszcza): obie sekcje wypełnione, bez ostrzeżeń. Test w zadaniu 5.
+4. **Ta sama ścieżka jako repo i jako notatki** jednego celu (spec to dopuszcza): obie sekcje wypełnione, bez ostrzeżeń o ścieżce (ostrzeżenie „brak upstreamu” jest w porządku). Test w zadaniu 5.
 5. **Ścieżka w `zrodla.yaml` wskazująca plik zamiast katalogu**: ostrzeżenie, nie wyjątek. Test w zadaniu 5.
+6. **Tydzień ze zmianą czasu** (W43 2026, 25.10 w `Europe/Warsaw`): `od` ma `+02:00`, `do` ma `+01:00`. Granic nie wolno liczyć stałym przesunięciem z `datetime.now()`. Test w zadaniu 1.
+7. **Praca na gałęzi pobocznej przy innym HEAD**: commit się liczy i ma nazwę gałęzi. Test w zadaniu 3.
 
 ---
 
@@ -73,6 +78,13 @@ def test_explicit():
 def test_year_boundary_relative():
     assert parse_week("last", date(2027, 1, 5), TZ).label == "2026-W53"
 
+def test_dst_change_week():
+    waw = ZoneInfo("Europe/Warsaw")
+    w = parse_week("2026-W43", TODAY, waw)
+    assert w.start.utcoffset() == timedelta(hours=2)
+    assert w.end.utcoffset() == timedelta(hours=1)
+    assert w.end - w.start == timedelta(days=7, hours=1)   # tydzień ma 169 godzin
+
 @pytest.mark.parametrize("bad", ["", "W40", "2026-W54", "+1", "next"])
 def test_invalid(bad):
     with pytest.raises(WeekError):
@@ -87,6 +99,8 @@ Expected: FAIL, `ModuleNotFoundError: wfeed_chat.week`
 - [ ] **Step 4: Zaimplementuj `parse_week` i `Week` w `src/wfeed_chat/week.py`**
 
 Przesunięcia liczone przez `date.fromisocalendar` i `timedelta(weeks=n)`. Walidacja `RRRR-Wnn` przez `fromisocalendar`, który rzuca `ValueError`; zamienić go na `WeekError`.
+
+Granice liczone **osobno dla każdej daty**, a nie jako `start + 7 dni`. Przy `tz` podanym: `datetime.combine(d, time(), tzinfo=tz)` (działa z `ZoneInfo`). Przy `tz=None`: `datetime.combine(d, time()).astimezone()`, co daje przesunięcie obowiązujące w danym dniu.
 
 - [ ] **Step 5: Uruchom testy**
 
@@ -135,8 +149,12 @@ def test_unknown_key_names_location(tmp_path):
 
 @pytest.mark.parametrize("text", ["", "projects: []\n", "cele: {}\n", "cele: [1, 2]\n", ":\n- ["])
 def test_invalid_files(tmp_path, text):
-    with pytest.raises(ConfigError):
+    with pytest.raises(ConfigError, match="zrodla.yaml"):   # komunikat wskazuje plik
         load_sources(write(tmp_path, text))
+
+def test_missing_config_file(tmp_path):
+    with pytest.raises(ConfigError, match="brak.yaml"):
+        load_sources(tmp_path / "brak.yaml")
 
 def test_missing_paths_are_not_config_errors(tmp_path):
     f = write(tmp_path, "cele:\n  a:\n    notes: [/nie/istnieje]\n")
@@ -155,7 +173,7 @@ Expected: FAIL, `ModuleNotFoundError: wfeed_chat.config`
 
 - [ ] **Step 3: Zaimplementuj `config.py` i `zrodla.example.yaml`**
 
-Błąd YAML (`yaml.YAMLError`) i `ValidationError` zamienić na `ConfigError`. Dla `ValidationError` lokalizacja pochodzi z `err["loc"]` połączonego kropkami. Przykład: dwa cele z wymyślonymi nazwami jak w specyfikacji (`prototyp-parsera` z repo i notatkami, `artykul-metoda` tylko z notatkami).
+Błąd YAML (`yaml.YAMLError`), `ValidationError` i `OSError` przy czytaniu pliku zamienić na `ConfigError`. Pusty plik (`safe_load` zwraca `None`) też daje `ConfigError`. Dla `ValidationError` lokalizacja pochodzi z `err["loc"]` połączonego kropkami. Przykład: dwa cele z wymyślonymi nazwami jak w specyfikacji (`prototyp-parsera` z repo i notatkami, `artykul-metoda` tylko z notatkami).
 
 - [ ] **Step 4: Uruchom testy**
 
@@ -181,26 +199,48 @@ git commit -m "Konfiguracja źródeł: cel → repo i notatki, walidacja z miejs
 **Interfaces:**
 - Consumes: `Week` (Task 1)
 - Produces:
-  - `class Commit(BaseModel): data: datetime; temat: str; plikow: int`
+  - `class Commit(BaseModel): data: datetime; temat: str; plikow: int; galaz: str`, gdzie `galaz` to ref, przez który commit został osiągnięty (`%S`), bez prefiksu `refs/heads/` (zdalne zostają jako `origin/...`)
   - `class RepoFacts(BaseModel): sciezka: str; commity: list[Commit]; niezacommitowane: list[str]; niewypchniete: int | None; dni_od_ostatniego_commita: int | None`
   - `collect_repo(path: Path, week: Week, now: datetime) -> tuple[RepoFacts | None, list[str]]`: drugi element to opisy problemów po polsku; `None` gdy ścieżka nie istnieje albo nie jest repo
 - Fixture'y w `conftest.py`, używane też w Task 5:
-  - `git_repo(tmp_path) -> Path`: `git init` z ustawionym `user.name`/`user.email`
-  - `commit(repo: Path, message: str, when: str, files: dict[str, str]) -> None`: `when` w ISO 8601 ustawiane jako `GIT_AUTHOR_DATE` i `GIT_COMMITTER_DATE`
+  - autouse: `monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")` i `GIT_CONFIG_NOSYSTEM=1`, żeby globalny gpgsign czy hooki nie psuły testów
+  - `git_repo(tmp_path) -> Path`: `git init -b main` z ustawionym `user.name`/`user.email`
+  - `commit(repo: Path, message: str, when: str, files: dict[str, str], author_when: str | None = None) -> None`: `when` w ISO 8601 jako `GIT_COMMITTER_DATE`, `author_when or when` jako `GIT_AUTHOR_DATE`
 
 - [ ] **Step 1: Napisz testy, które nie przechodzą**
 
 `WEEK = parse_week("2026-W40", date(2026, 10, 2), TZ)`, `NOW = datetime(2026, 10, 4, 12, tzinfo=TZ)`, `TZ = +02:00`.
 
 ```python
-def test_commits_in_week_by_committer_date(git_repo):
+def test_week_boundaries(git_repo):
     commit(git_repo, "poprzedni tydzień", "2026-09-27T23:59:00+02:00", {"a.txt": "1"})
     commit(git_repo, "Zażółć gęślą", "2026-09-28T00:00:00+02:00", {"a.txt": "2", "b.txt": "x"})
-    commit(git_repo, "następny tydzień", "2026-10-05T00:00:00+02:00", {"a.txt": "3"})
+    commit(git_repo, "niedziela wieczór", "2026-10-04T23:59:00+02:00", {"a.txt": "3"})
+    commit(git_repo, "następny tydzień", "2026-10-05T00:00:00+02:00", {"a.txt": "4"})
     facts, problems = collect_repo(git_repo, WEEK, NOW)
-    assert [c.temat for c in facts.commity] == ["Zażółć gęślą"]
-    assert facts.commity[0].plikow == 2
+    assert sorted(c.temat for c in facts.commity) == ["Zażółć gęślą", "niedziela wieczór"]
+    assert {c.temat: c.plikow for c in facts.commity}["Zażółć gęślą"] == 2
+    assert all(c.galaz == "main" for c in facts.commity)
     assert problems == ["brak upstreamu — nie wiadomo, co jest niewypchnięte"]
+
+def test_committer_date_not_author_date(git_repo):
+    # napisany w poprzednim tygodniu, przerebase'owany w tym → liczy się
+    commit(git_repo, "po rebase", "2026-09-30T10:00:00+02:00", {"a.txt": "1"},
+           author_when="2026-09-20T10:00:00+02:00")
+    # odwrotnie: autor w tym tygodniu, commiter w następnym → nie liczy się
+    commit(git_repo, "commit później", "2026-10-06T10:00:00+02:00", {"a.txt": "2"},
+           author_when="2026-09-30T10:00:00+02:00")
+    facts, _ = collect_repo(git_repo, WEEK, NOW)
+    assert [c.temat for c in facts.commity] == ["po rebase"]
+
+def test_side_branch_counts(git_repo):
+    commit(git_repo, "baza", "2026-09-20T10:00:00+02:00", {"a.txt": "1"})
+    run(["git", "-C", git_repo, "switch", "-c", "eksperyment"])
+    commit(git_repo, "na boku", "2026-09-30T10:00:00+02:00", {"b.txt": "1"})
+    run(["git", "-C", git_repo, "switch", "main"])
+    facts, _ = collect_repo(git_repo, WEEK, NOW)
+    assert [(c.temat, c.galaz) for c in facts.commity] == [("na boku", "eksperyment")]
+    assert facts.dni_od_ostatniego_commita == 4   # liczony po wszystkich gałęziach
 
 def test_other_timezone_at_boundary(git_repo):
     # 2026-09-27T22:30Z == 2026-09-28T00:30+02:00 → w tygodniu
@@ -210,9 +250,10 @@ def test_other_timezone_at_boundary(git_repo):
 
 def test_uncommitted_and_days_since(git_repo):
     commit(git_repo, "stary", "2026-09-30T10:00:00+02:00", {"a.txt": "1"})
-    (git_repo / "nowy.md").write_text("x")
+    (git_repo / "zażółć.md").write_text("x")
+    run(["git", "-C", git_repo, "mv", "a.txt", "b.txt"])
     facts, _ = collect_repo(git_repo, WEEK, NOW)
-    assert facts.niezacommitowane == ["nowy.md"]
+    assert sorted(facts.niezacommitowane) == ["b.txt", "zażółć.md"]   # bez \305\274, nowa nazwa po mv
     assert facts.dni_od_ostatniego_commita == 4
 
 def test_unpushed_against_local_remote(git_repo, tmp_path):
@@ -241,11 +282,11 @@ Expected: FAIL, `ModuleNotFoundError: wfeed_chat.git_facts`
 
 - [ ] **Step 3: Zaimplementuj `collect_repo` w `src/wfeed_chat/git_facts.py`**
 
-Komendy przez `subprocess.run(["git", "-C", path, ...], capture_output=True, text=True)`:
-- commity: `git log --since=<od - 1 dzień> --format=%x1e%cI%x1f%s --name-only`, a potem filtr w Pythonie `week.start <= data < week.end`. Margines dnia łapie różnice stref, ostateczny filtr jest dokładny.
-- niezacommitowane: `git status --porcelain`, ścieżka bez dwuznakowego prefiksu.
+Komendy przez `subprocess.run(["git", "-c", "core.quotePath=false", "-C", path, ...], capture_output=True, text=True)`:
+- commity: `git log --branches --remotes --source --since=<od - 1 dzień> --format=%x1e%cI%x1f%S%x1f%s --name-only`, a potem filtr w Pythonie `week.start <= data < week.end`. Margines dnia łapie różnice stref, ostateczny filtr jest dokładny. `git log` sam usuwa duplikaty commitów osiągalnych z kilku gałęzi. Z `%S` zdjąć `refs/heads/` i `refs/remotes/`. W pustym repo żaden ref nie pasuje, `git log` wraca do HEAD i kończy się kodem 128. Wtedy pusta lista, bez problemu (sprawdzić, czy to repo, trzeba wcześniej, przez `git rev-parse --git-dir`).
+- niezacommitowane: `git status --porcelain=v1 -z`. Rekordy rozdzielone `\0`, ścieżka bez trzyznakowego prefiksu. Przy `R`/`C` następny rekord to stara nazwa i trzeba go pominąć.
 - niewypchnięte: `git rev-list --count @{u}..HEAD`. Niezerowy kod wyjścia daje `None` i problem z testu.
-- ostatni commit: `git log -1 --format=%cI`. Niezerowy kod (puste repo) daje `None`, bez problemu.
+- ostatni commit: `git for-each-ref --sort=-committerdate --count=1 --format=%(committerdate:iso-strict) refs/heads refs/remotes`. Pusty wynik (puste repo) daje `None`, bez problemu.
 - `dni_od_ostatniego_commita = (now - data).days`.
 
 - [ ] **Step 4: Uruchom testy**
@@ -313,7 +354,7 @@ Expected: FAIL, `ModuleNotFoundError: wfeed_chat.note_facts`
 
 - [ ] **Step 3: Zaimplementuj `collect_notes` w `src/wfeed_chat/note_facts.py`**
 
-`os.walk` z usuwaniem z `dirs` nazw zaczynających się od `.`; tylko `*.md`. Checkbox to regex `^\s*[-*] \[ \]`. Tytuł to pierwsza linia zaczynająca się od `# `, w przeciwnym razie `Path.stem`. Pliki czytane z `errors="replace"`.
+`os.walk` z usuwaniem z `dirs` nazw zaczynających się od `.`; tylko `*.md`. Checkbox to regex `^\s*[-*] \[ \]` z flagą `re.MULTILINE` (bez niej liczyłby tylko pierwszą linię pliku). Tytuł to pierwsza linia zaczynająca się od `# `, w przeciwnym razie `Path.stem`. Pliki czytane z `errors="replace"`.
 
 - [ ] **Step 4: Uruchom testy**
 
