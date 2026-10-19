@@ -58,3 +58,23 @@ dopiero przy czytaniu z kontekstem środowiska:
 - brak granicy „niedziela 23:59”, której wymagała specyfikacja.
 Obserwacja do porównania z one-shot: tam nikt nie czytał planu, więc tych rzeczy nikt
 by nie zauważył przed pierwszym uruchomieniem.
+
+## 3 — podział pracy między modele (2026-10-19)
+
+**Prompt:** „Co możemy zlecać do Sonneta/Perplexity — zależy nam na dokładności, ale też
+na oszczędzaniu tokenów.”
+**Co powstało:** podział zadań z planu. Bez kodu.
+**Decyzja:** kryterium wyboru: im dokładniej plan określa zadanie (gotowe testy), tym
+tańszy może być wykonawca, bo o dokładności decydują testy, a nie model.
+- Sonnet (jeden agent, po kolei): zadania 1, 2, 4, 5. Piątka na końcu, bo zależy od trójki.
+- Opus (sesja główna): zadanie 3 (git), najwięcej subtelności, które mogą przejść
+  mimo zielonych testów; zadanie 6 (`/tydzien`), bo wymaga prywatnego kontekstu i mojej zgody.
+- Po każdym zadaniu Sonneta Opus czyta tylko diff i wynik pytest, nie całą implementację.
+- Jeden agent na cztery zadania zamiast agenta na zadanie: każdy nowy agent startuje
+  bez kontekstu i czyta plan oraz specyfikację (~10 tys. tokenów), co przy małych
+  zadaniach kosztuje tyle co sama praca.
+- Perplexity: brak zastosowania. Zachowanie gita i Pythona taniej i pewniej sprawdzić
+  lokalnie, dokumentację bibliotek przez context7.
+**Poprawka:** —
+**Do zmierzenia:** ile poprawek po przeglądzie wymagały zadania Sonneta, a ile zadanie
+Opusa. Wynik dopisać we wpisach z wykonania.
