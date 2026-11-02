@@ -94,3 +94,20 @@ go teraz nie zmieniłoby żadnej linijki kodu.
 **Poprawka:** —
 **Wniosek na dalej:** kryteria akceptacji zadania 6 (`/tydzien`) piszemy wyłącznie
 na poziomie użytkownika. Detale implementacji należą do planu.
+
+## 5 — kryteria akceptacji zadania 6 (2026-11-02)
+
+**Prompt:** porównanie przebiegu `/tydzien` z procesem retrospektywy z workshopu (24:37–29:53)
+i dopisanie dwóch znalezionych luk do kryteriów zadania 6.
+**Co powstało:** sekcja „Kryteria akceptacji” i „Poza zakresem” w zadaniu 6 planu;
+krok 6 i przykład logu w specyfikacji. Bez kodu.
+**Decyzja:** model wskazał dwie luki, obie rozstrzygnęłam ja (wybrałam rekomendacje):
+- punkt planu ma id celu w nawiasie albo `(inne)`, żeby w kroku 5 dało się połączyć
+  zrobiony plan z ruchem przy celu. U Alexeya akcja ma opis, właściciela i termin;
+  u nas właściciel nie ma sensu, a brakowało powiązania z celem;
+- niezrobione punkty nie przechodzą same: przy każdym decyduję, czy przenieść, zmienić
+  czy porzucić. Po trzech tygodniach z rzędu asystent mówi to wprost, bez oceny.
+Kryteria w formacie tak/nie (workshop, 1:16:54: „da się wskazać na ekranie i powiedzieć
+tak albo nie”), wyłącznie na poziomie użytkownika, zgodnie z wnioskiem z wpisu 4.
+**Poprawka:** specyfikacja zmieniona mimo decyzji z wpisu 4, bo to nowa decyzja
+na poziomie użytkownika, a nie przeniesienie detalu implementacji.

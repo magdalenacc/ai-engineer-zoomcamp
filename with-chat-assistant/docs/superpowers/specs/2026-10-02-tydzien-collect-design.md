@@ -95,7 +95,9 @@ Przebieg:
 5. **Cele**: przy każdym celu z ruchem 1–2 zdania o tym, co przesunęło się w stronę
    **najbliższego kamienia miesięcznego** (albo kryterium kwartalnego, gdy kamieni brak),
    i ile zostało do jego daty. Cele bez ruchu idą w jednej linijce, bez komentarza.
-6. **Plan**: propozycja 1–3 rzeczy, które użytkownik poprawia lub zatwierdza.
+6. **Plan**: propozycja 1–3 rzeczy, które użytkownik poprawia lub zatwierdza. Każdy punkt
+   ma id celu w nawiasie albo `(inne)`. Niezrobione punkty z poprzedniego planu nie
+   przechodzą same: użytkownik decyduje przy każdym, czy go przenieść, zmienić czy porzucić.
 7. **Zapis**: diff do `logi/RRRR-Wnn.md` i wiersz do logu w `kontekst.md`, zapisywany
    dopiero po zgodzie.
 
@@ -118,7 +120,8 @@ Energia: 3
 - bez ruchu: artykul-metoda
 
 ## Plan na W41
-- [ ] …
+- [ ] … (prototyp-parsera)
+- [ ] … (inne)
 ```
 
 Jedyną strukturą czytaną w kolejnym tygodniu są checkboxy w sekcji „Plan na …”.

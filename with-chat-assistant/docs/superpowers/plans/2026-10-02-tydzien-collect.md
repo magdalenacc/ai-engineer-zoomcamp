@@ -468,6 +468,17 @@ Zgodnie z `$ASYSTENT/CLAUDE.md` każda zmiana jest pokazywana jako diff i zapisy
 **Interfaces:**
 - Consumes: `wfeed-chat collect --config $ASYSTENT/zrodla.yaml --week <spec> --out $ASYSTENT/logi/snapshots/<RRRR-Wnn>.json` (Task 5)
 
+**Kryteria akceptacji** (sprawdzane przy pierwszym prawdziwym `/tydzien`, każde tak/nie):
+- [ ] Każdy punkt w sekcji „Plan na …” kończy się id celu w nawiasie, np. `(prototyp-parsera)`, albo `(inne)`, gdy nie dotyczy żadnego celu. Id jest jednym z kluczy `zrodla.yaml`.
+- [ ] W kroku 5 przy celu, który miał zrobiony punkt planu (`[x]` lub `[~]`), asystent wymienia ten punkt obok ruchu z danych.
+- [ ] Cel bez ruchu w danych, ale ze zrobionym punktem planu, nie trafia do linijki „bez ruchu”.
+- [ ] Niezrobione punkty (`[ ]` i `[~]`) nie przechodzą same do kolejnego planu. W kroku 6 asystent wymienia je i przy każdym pyta: przenieść, zmienić czy porzucić.
+- [ ] Punkt, który jest niezrobiony trzeci tydzień z rzędu, asystent nazywa wprost („trzeci tydzień w planie”), bez oceny i bez sugerowania powodu.
+- [ ] Plan z poprzedniego tygodnia jest rozliczony punkt po punkcie; przy każdym celu z ruchem jest odwołanie do konkretnego commita, notatki albo komentarza.
+- [ ] Log tygodnia da się przeczytać bez czatu, a zapis nastąpił dopiero po zgodzie.
+
+**Poza zakresem:** termin i właściciel przy punkcie planu, priorytety punktów, automatyczne liczenie, ile tygodni punkt wisi (asystent czyta poprzednie logi sam).
+
 - [ ] **Step 1: Zainstaluj CLI tak, żeby było widoczne spoza venv**
 
 Run: `uv tool install --editable ~/kursy/ai-engineer-zoomcamp/course/with-chat-assistant`
@@ -481,7 +492,8 @@ Zachować frontmatter `description` i ton z obecnej wersji (bez oceny, po jednym
 - skrót przy energii 1–2;
 - format logu ze specyfikacji, sekcja „logi/RRRR-Wnn.md”;
 - sprawdzenie zgodności id celów: `zrodla.yaml` ↔ tabela w `kontekst.md`;
-- rozliczanie z najbliższego kamienia miesięcznego.
+- rozliczanie z najbliższego kamienia miesięcznego;
+- id celu w nawiasie przy każdym punkcie planu i decyzja użytkowniczki o każdym niezrobionym punkcie (patrz „Kryteria akceptacji”).
 
 - [ ] **Step 3: Pokaż diff użytkowniczce, zapisz po zgodzie**
 
