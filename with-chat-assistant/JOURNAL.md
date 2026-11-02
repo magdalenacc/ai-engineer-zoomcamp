@@ -78,3 +78,19 @@ tańszy może być wykonawca, bo o dokładności decydują testy, a nie model.
 **Poprawka:** —
 **Do zmierzenia:** ile poprawek po przeglądzie wymagały zadania Sonneta, a ile zadanie
 Opusa. Wynik dopisać we wpisach z wykonania.
+
+## 4 — spec względem workshopu: poziom użytkownika a implementacja (2026-11-02)
+
+**Prompt:** porównanie naszej specyfikacji z rozdziałem 17:45 nagrania (transkrypcja
+w `../transkrypcje/workshop-01-ai-coding-agents.md`).
+**Co powstało:** ten wpis. Bez zmian w specyfikacji i bez kodu.
+**Decyzja:** Alexey rozdziela specyfikację projektu (co narzędzie robi z perspektywy
+użytkownika, bez technologii) od specyfikacji funkcji (per zadanie). Nasz spec miesza
+te poziomy w około 20% treści: lista pól `snapshot.json`, wiersze o kodach wyjścia CLI
+w obsłudze błędów, sekcja Testy, linijka o zależności `anthropic`. Wszystkie te detale
+są już w planie. Spec zostaje bez zmian, bo zgodnie z workshopem (48:03) plan
+i specyfikacja to zasiew zadań, który po ich powstaniu się dezaktualizuje. Przepisanie
+go teraz nie zmieniłoby żadnej linijki kodu.
+**Poprawka:** —
+**Wniosek na dalej:** kryteria akceptacji zadania 6 (`/tydzien`) piszemy wyłącznie
+na poziomie użytkownika. Detale implementacji należą do planu.
