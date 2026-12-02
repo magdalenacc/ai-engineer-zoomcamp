@@ -6,13 +6,14 @@
 
 **Architecture:** Cztery niezależne moduły czystych funkcji: tydzień, konfiguracja, fakty z gita, fakty z notatek. Składa je `snapshot.py`, a `cli.py` jest cienką warstwą argparse. Nic nie woła modelu. Ocenę robi asystent w rozmowie, poza tym repo.
 
-**Tech Stack:** Python 3.11, pydantic 2, PyYAML, `git` przez `subprocess`, pytest.
+**Tech Stack:** Python 3.14, pydantic 2, PyYAML, `git` przez `subprocess`, pytest; środowisko, zależności i uruchamianie przez uv.
 
 **Spec:** `docs/superpowers/specs/2026-10-02-tydzien-collect-design.md`
 
 ## Global Constraints
 
-- `requires-python = ">=3.11"`. Zależności runtime: tylko `pydantic>=2.7` i `PyYAML>=6.0` (`anthropic` usunąć).
+- `requires-python = ">=3.14"`, wersja przypięta w `.python-version` (`uv python pin 3.14`). Zależności runtime: tylko `pydantic>=2.7` i `PyYAML>=6.0` (`anthropic` usunąć).
+- Całość przez uv: środowisko `uv sync`, uruchamianie `uv run`, zależności deweloperskie w `[dependency-groups]`, `uv.lock` w repo. Bez `uv pip`, bez `.venv/bin/...` i bez Pythona z Anacondy.
 - Kod, przykłady i testy bez prywatnych nazw i ścieżek; tylko wymyślone (`prototyp-parsera`, `~/projekty/parser`).
 - Tydzień = tydzień ISO, poniedziałek 00:00 do następnego poniedziałku 00:00, przedział `[od, do)`, w strefie lokalnej.
 - Commity filtrowane po **dacie commitera** (`%cI`), nie autora.
@@ -23,7 +24,7 @@
 - Klucze snapshotu po polsku, zgodnie ze specyfikacją: `tydzien`, `od`, `do`, `cele`, `ostrzezenia`.
 - Commity: tylko trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, **bez** `Claude-Session`.
 - Po każdym zadaniu: wpis w `JOURNAL.md` w formacie z jego nagłówka (Prompt / Co powstało / Decyzja / Poprawka).
-- Wszystkie komendy z katalogu `course/with-chat-assistant`. Testy: `.venv/bin/python -m pytest`.
+- Wszystkie komendy z katalogu `course/with-chat-assistant`. Testy: `uv run pytest`.
 
 ## Review Focus
 
@@ -43,7 +44,8 @@
 - Create: `src/wfeed_chat/week.py`
 - Test: `tests/test_week.py`
 - Delete: `tests/test_placeholder.py`
-- Modify: `pyproject.toml` (usunąć `"anthropic>=1.0"` z `dependencies`)
+- Modify: `pyproject.toml` (usunąć `"anthropic>=1.0"` z `dependencies`; `requires-python = ">=3.14"`; `pytest` przenieść z `[project.optional-dependencies]` do `[dependency-groups] dev`)
+- Create: `.python-version`, `uv.lock`
 
 **Interfaces:**
 - Produces:
@@ -53,8 +55,8 @@
 
 - [ ] **Step 1: Środowisko**
 
-Run: `uv venv --python 3.11 .venv && uv pip install --python .venv/bin/python -e ".[dev]"`
-Expected: instalacja bez błędów (po usunięciu `anthropic` z `pyproject.toml`).
+Run: `uv python pin 3.14 && uv sync`
+Expected: `.venv` na Pythonie 3.14 (`uv run python --version`), powstaje `uv.lock`, instalacja bez błędów (po zmianach w `pyproject.toml`).
 
 - [ ] **Step 2: Napisz testy, które nie przechodzą**
 
@@ -93,7 +95,7 @@ def test_invalid(bad):
 
 - [ ] **Step 3: Uruchom i potwierdź porażkę**
 
-Run: `.venv/bin/python -m pytest tests/test_week.py -v`
+Run: `uv run pytest tests/test_week.py -v`
 Expected: FAIL, `ModuleNotFoundError: wfeed_chat.week`
 
 - [ ] **Step 4: Zaimplementuj `parse_week` i `Week` w `src/wfeed_chat/week.py`**
@@ -104,14 +106,14 @@ Granice liczone **osobno dla każdej daty**, a nie jako `start + 7 dni`. Przy `t
 
 - [ ] **Step 5: Uruchom testy**
 
-Run: `.venv/bin/python -m pytest -v`
+Run: `uv run pytest -v`
 Expected: wszystkie PASS.
 
 - [ ] **Step 6: Commit**
 
 ```bash
 git rm tests/test_placeholder.py
-git add pyproject.toml src/wfeed_chat/week.py tests/test_week.py JOURNAL.md
+git add pyproject.toml .python-version uv.lock src/wfeed_chat/week.py tests/test_week.py JOURNAL.md
 git commit -m "Tydzień ISO jako przedział [od, do) w lokalnej strefie"
 ```
 
@@ -168,7 +170,7 @@ def test_example_file_is_valid():
 
 - [ ] **Step 2: Uruchom i potwierdź porażkę**
 
-Run: `.venv/bin/python -m pytest tests/test_config.py -v`
+Run: `uv run pytest tests/test_config.py -v`
 Expected: FAIL, `ModuleNotFoundError: wfeed_chat.config`
 
 - [ ] **Step 3: Zaimplementuj `config.py` i `zrodla.example.yaml`**
@@ -177,7 +179,7 @@ Błąd YAML (`yaml.YAMLError`), `ValidationError` i `OSError` przy czytaniu plik
 
 - [ ] **Step 4: Uruchom testy**
 
-Run: `.venv/bin/python -m pytest -v`
+Run: `uv run pytest -v`
 Expected: wszystkie PASS.
 
 - [ ] **Step 5: Commit**
@@ -277,7 +279,7 @@ def test_not_a_repo_and_missing(tmp_path):
 
 - [ ] **Step 2: Uruchom i potwierdź porażkę**
 
-Run: `.venv/bin/python -m pytest tests/test_git_facts.py -v`
+Run: `uv run pytest tests/test_git_facts.py -v`
 Expected: FAIL, `ModuleNotFoundError: wfeed_chat.git_facts`
 
 - [ ] **Step 3: Zaimplementuj `collect_repo` w `src/wfeed_chat/git_facts.py`**
@@ -291,7 +293,7 @@ Komendy przez `subprocess.run(["git", "-c", "core.quotePath=false", "-C", path, 
 
 - [ ] **Step 4: Uruchom testy**
 
-Run: `.venv/bin/python -m pytest -v`
+Run: `uv run pytest -v`
 Expected: wszystkie PASS.
 
 - [ ] **Step 5: Commit**
@@ -349,7 +351,7 @@ def test_missing_and_file(tmp_path):
 
 - [ ] **Step 2: Uruchom i potwierdź porażkę**
 
-Run: `.venv/bin/python -m pytest tests/test_note_facts.py -v`
+Run: `uv run pytest tests/test_note_facts.py -v`
 Expected: FAIL, `ModuleNotFoundError: wfeed_chat.note_facts`
 
 - [ ] **Step 3: Zaimplementuj `collect_notes` w `src/wfeed_chat/note_facts.py`**
@@ -358,7 +360,7 @@ Expected: FAIL, `ModuleNotFoundError: wfeed_chat.note_facts`
 
 - [ ] **Step 4: Uruchom testy**
 
-Run: `.venv/bin/python -m pytest -v`
+Run: `uv run pytest -v`
 Expected: wszystkie PASS.
 
 - [ ] **Step 5: Commit**
@@ -431,7 +433,7 @@ W `test_collect_writes_utf8_json` datę commita brać z `datetime.now().astimezo
 
 - [ ] **Step 2: Uruchom i potwierdź porażkę**
 
-Run: `.venv/bin/python -m pytest tests/test_snapshot.py tests/test_cli.py -v`
+Run: `uv run pytest tests/test_snapshot.py tests/test_cli.py -v`
 Expected: FAIL, `ModuleNotFoundError`
 
 - [ ] **Step 3: Zaimplementuj `snapshot.py` i `cli.py`**
@@ -440,10 +442,10 @@ Serializacja: `json.dumps(snap.model_dump(mode="json"), ensure_ascii=False, inde
 
 - [ ] **Step 4: Uruchom całość i sprawdź ręcznie**
 
-Run: `.venv/bin/python -m pytest -v`
+Run: `uv run pytest -v`
 Expected: wszystkie PASS.
 
-Run: `.venv/bin/wfeed-chat collect --config zrodla.example.yaml --week last`
+Run: `uv run wfeed-chat collect --config zrodla.example.yaml --week last`
 Expected: kod 0, JSON na stdout, ostrzeżenia `ścieżka nie istnieje` dla wymyślonych ścieżek.
 
 - [ ] **Step 5: Commit**
@@ -481,7 +483,7 @@ Zgodnie z `$ASYSTENT/CLAUDE.md` każda zmiana jest pokazywana jako diff i zapisy
 
 - [ ] **Step 1: Zainstaluj CLI tak, żeby było widoczne spoza venv**
 
-Run: `uv tool install --editable ~/kursy/ai-engineer-zoomcamp/course/with-chat-assistant`
+Run: `uv tool install --python 3.14 --editable ~/kursy/ai-engineer-zoomcamp/course/with-chat-assistant`
 Expected: `wfeed-chat --help` działa z dowolnego katalogu.
 
 - [ ] **Step 2: Przepisz `tydzien.md` według kroków 1–7 ze specyfikacji (sekcja „Składniki”, punkt 4)**

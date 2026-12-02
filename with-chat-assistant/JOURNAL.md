@@ -129,3 +129,21 @@ w planie, więc to sprawdzenie decyzji, a nie wybór od zera.
 Go/Rust/Node odrzucone od razu. Rekomendacja A, bo spec wymaga błędu konfiguracji ze
 wskazaniem miejsca, a to daje pydantic. Wybrałam A, plan bez zmian.
 **Poprawka:** —
+
+## 7 — przegląd stosu linia po linii, całość przez uv (2026-12-02)
+
+**Prompt:** za workshopem (ok. 46:00): zakwestionować każdą linię decyzji technicznych,
+bo model ma datę odcięcia wiedzy i mógł podać nieaktualne wersje. Potem: „całość przez uv”.
+**Co powstało:** zmiany w planie (Tech Stack, Global Constraints, zadanie 1 krok 1 i commit,
+zadanie 6 krok 1, wszystkie komendy testów). Bez kodu.
+**Decyzja:** model sprawdził wersje na PyPI i endoflife.date oraz to, co jest zainstalowane:
+- pydantic (2.14), PyYAML (6.0.4), pytest (9.2), hatchling, flagi gita (2.53), argparse,
+  `zoneinfo` bez zmian; dolnych granic nie podnosimy, dokładne wersje trzyma `uv.lock`;
+- Python 3.11 → **3.14**: jedyny 3.11 na komputerze to Anaconda (3.11.5), a
+  `uv venv --python 3.11` by go wybrał, tak jak stało się w `one-shot/`. 3.14 jest w systemie,
+  wsparcie do 2030; 3.15 jest nowszy, ale nic nie daje, a trzeba by go ściągać;
+- ja dorzuciłam: całość przez uv. Stąd `.python-version`, `uv sync`, `uv run pytest`,
+  `[dependency-groups] dev` zamiast extras, `uv.lock` w repo, `uv tool install --python 3.14`.
+**Poprawka:** README zakłada „to samo środowisko” co `one-shot/`, który działa na 3.11
+z Anacondy. Różnica wersji Pythona jest teraz jawna; nie powinna wpływać na porównanie
+metod, ale przy tabeli porównawczej trzeba o niej pamiętać.
