@@ -111,3 +111,21 @@ Kryteria w formacie tak/nie (workshop, 1:16:54: „da się wskazać na ekranie i
 tak albo nie”), wyłącznie na poziomie użytkownika, zgodnie z wnioskiem z wpisu 4.
 **Poprawka:** specyfikacja zmieniona mimo decyzji z wpisu 4, bo to nowa decyzja
 na poziomie użytkownika, a nie przeniesienie detalu implementacji.
+
+## 6 — warianty stosu po fakcie (2026-12-02)
+
+**Prompt:** prompt z workshopu (37:08): „przeczytaj plan, zaproponuj kilka wariantów stosu
+i wyjaśnij każdy, bez kodu”. U Alexeya stos wybiera się przed planem; u nas był już
+w planie, więc to sprawdzenie decyzji, a nie wybór od zera.
+**Co powstało:** nic w plikach poza tym wpisem.
+**Decyzja:** model rozpisał cztery warianty:
+- A: Python + pydantic + PyYAML + `git` przez `subprocess` + argparse (obecny plan),
+- B: sam stdlib (`tomllib`, dataclasses), zero zależności, kosztem ręcznej walidacji
+  i zmiany specu na `zrodla.toml`,
+- C: GitPython/pygit2 + Typer: ładniejsze API, ale te same przypadki brzegowe do
+  obsłużenia i gorsza izolacja konfiguracji gita w testach,
+- D: bez kolektora, Claude sam woła `git log` w `/tydzien`: zero kodu, ale niepowtarzalne
+  granice tygodnia, gałęzie i strefy, brak testów.
+Go/Rust/Node odrzucone od razu. Rekomendacja A, bo spec wymaga błędu konfiguracji ze
+wskazaniem miejsca, a to daje pydantic. Wybrałam A, plan bez zmian.
+**Poprawka:** —
