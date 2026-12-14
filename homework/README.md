@@ -1,23 +1,23 @@
 # homework
 
-Zadania domowe z AI Engineer Zoomcamp. Jeden katalog na moduł, w środku rozwiązanie
-i notatka z tego, co moduł faktycznie zmienił w sposobie pracy.
+Homework for AI Dev Tools Zoomcamp. One directory per module, containing the solution
+and a note on what the module actually changed in how I work.
 
-## Układ
+## Layout
 
 ```
 homework/
-├── 01-<temat>/
-│   ├── README.md      # zadanie, odpowiedzi, czego się nauczyłam
-│   └── ...            # kod, notebooki, konfiguracje
-└── 02-<temat>/
+├── 01-<topic>/
+│   ├── README.md      # the task, answers, what I learned
+│   └── ...            # code, notebooks, configs
+└── 02-<topic>/
 ```
 
-`README.md` modułu odpowiada na trzy pytania:
+A module's `README.md` answers three questions:
 
-1. **Zadanie** — co było do zrobienia, własnymi słowami.
-2. **Rozwiązanie** — odpowiedzi plus jak do nich doszłam, nie tylko wynik.
-3. **Co z tego zostaje** — czego użyję poza kursem. Moduł, po którym nie zostaje nic,
-   też jest wart odnotowania.
+1. **Task**: what had to be done, in my own words.
+2. **Solution**: the answers plus how I got to them, not just the result.
+3. **What stays**: what I will use outside the course. A module that leaves nothing
+   behind is worth noting too.
 
-Punkt trzeci jest tu najważniejszy: reszta jest do oddania, ten jest dla mnie.
+The third point matters most here: the rest is for submission, this one is for me.

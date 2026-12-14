@@ -1,191 +1,227 @@
-# Dziennik budowy
+# Build journal
 
-Jeden wpis na turę rozmowy, która coś zmieniła w kodzie. Wpis bez decyzji albo
-bez konsekwencji nie jest wpisem — to jest materiał do porównania metod, nie changelog.
+One entry per conversation turn that changed something in the code or the plan. An entry
+without a decision or without consequences is not an entry: this is material for comparing
+methods, not a changelog.
+
+Entries 0–8 were written in Polish and translated on 2026-12-14 (entry 9). Prompts are
+quoted in translation, and file names are the current ones.
 
 Format:
 
 ```
-## [numer] — [co robiliśmy]
-**Prompt:** o co poprosiłam (skrótowo, ale wiernie)
-**Co powstało:** pliki, funkcje, testy
-**Decyzja:** co model rozstrzygnął sam, a co odesłał do mnie
-**Poprawka:** co trzeba było cofnąć albo przerobić i dlaczego
+## [number] — [what we did]
+**Prompt:** what I asked for (brief but faithful)
+**Outcome:** files, functions, tests
+**Decision:** what the model settled itself and what it referred back to me
+**Correction:** what had to be undone or reworked, and why
 ```
 
 ---
 
-## 0 — punkt wyjścia
+## 0 — starting point
 
 **Prompt:** —
-**Co powstało:** puste repo, specyfikacja przepisana z `../one-shot` do README.
-**Decyzja:** startujemy od tej samej specyfikacji, żeby porównanie mierzyło metodę,
-a nie różnicę w wymaganiach.
-**Poprawka:** —
+**Outcome:** empty repo, specification copied from `../one-shot` into the README.
+**Decision:** we start from the same specification, so that the comparison measures the
+method, not a difference in requirements.
+**Correction:** —
 
-## 1 — burza mózgów nad zakresem (2026-10-02)
+## 1 — brainstorming the scope (2026-10-02)
 
-**Prompt:** „Pomóż mi precyzyjnie określić zakres. Podaj różne opcje, zadawaj po jednym
-pytaniu, zwięźle” (jak w workshopie od 19:35).
-**Co powstało:** `docs/superpowers/specs/2026-10-02-tydzien-collect-design.md`. Bez kodu.
-**Decyzja:** 10 pytań, każde z opcjami i rekomendacją modelu. Wszystkie rozstrzygnęłam ja,
-model zaproponował tylko domyślne odpowiedzi. Moje wybory różniły się od rekomendacji
-dwa razy: rytuał w rozmowie z asystentem zamiast notatki w Obsidianie, i rezygnacja
-z werdyktu zamiast złagodzonej skali.
-**Poprawka:** w trakcie wyszło, że mam już prywatnego asystenta z komendą `/tydzien`.
-Zamiast budować rytuał od zera, narzędzie stało się kolektorem faktów dla tej komendy.
-Przez to **specyfikacja przestała być wspólna z one-shot**: odpadło wywołanie API
-i raport HTML. Pierwsza obserwacja do porównania: metoda iteracyjna zmieniła nie tylko
-sposób budowy, ale samo zadanie. One-shot zbudował dokładnie to, o co go poproszono.
+**Prompt:** "Help me define the scope precisely. Give different options, ask one question
+at a time, be concise" (as in the workshop from 19:35).
+**Outcome:** `docs/superpowers/specs/2026-10-02-weekly-collect-design.md`. No code.
+**Decision:** 10 questions, each with options and the model's recommendation. I settled all
+of them; the model only proposed defaults. My choices differed from the recommendation
+twice: a ritual in conversation with the assistant instead of a note in Obsidian, and
+dropping the verdict instead of a softened scale.
+**Correction:** along the way it turned out that I already have a private assistant with
+a `/tydzien` ("week") command. Instead of building a ritual from scratch, the tool became
+a fact collector for that command. Because of that, **the specification stopped being
+shared with one-shot**: the API call and the HTML report were dropped. First observation
+for the comparison: the iterative method changed not only how the tool is built but the
+task itself. One-shot built exactly what it was asked for.
 
-## 2 — przegląd planu przed wykonaniem (2026-10-19)
+## 2 — reviewing the plan before execution (2026-10-19)
 
-**Prompt:** „Przejrzyjmy najpierw plan” — przegląd planu z 2026-10-02 względem specyfikacji,
-zanim cokolwiek zostanie zaimplementowane.
-**Co powstało:** poprawki w `docs/superpowers/plans/2026-10-02-tydzien-collect.md`
-i jedno zdanie w specyfikacji. Bez kodu.
-**Decyzja:** model znalazł luki w testach i edge case'y, a jedną decyzję odesłał do mnie:
-czy liczyć commity tylko z HEAD, czy ze wszystkich gałęzi. Wybrałam wszystkie gałęzie
-z nazwą gałęzi przy commicie, bo narzędzie ma odpowiadać na pytanie, czy przy celu coś się
-ruszyło, a praca na gałęzi pobocznej to też ruch. Model doprecyzował to sam:
-`--branches --remotes` zamiast `--all`, bo `--all` wciąga schowek (`refs/stash`).
-**Poprawka:** plan przeszedł przez własny self-review, a mimo to miał dziury, które wyszły
-dopiero przy czytaniu z kontekstem środowiska:
-- tydzień ze zmianą czasu (W43, 25.10) — testy używały stałego `+02:00`;
-- test „po dacie commitera” ustawiał obie daty jednakowo, więc niczego nie rozróżniał;
-- `git status` cytuje polskie nazwy plików jako `\305\274`;
-- brak testu dla nieistniejącego pliku konfiguracji (traceback zamiast kodu 2);
-- brak granicy „niedziela 23:59”, której wymagała specyfikacja.
-Obserwacja do porównania z one-shot: tam nikt nie czytał planu, więc tych rzeczy nikt
-by nie zauważył przed pierwszym uruchomieniem.
+**Prompt:** "Let's review the plan first": a review of the 2026-10-02 plan against the
+specification, before anything is implemented.
+**Outcome:** fixes in `docs/superpowers/plans/2026-10-02-weekly-collect.md` and one sentence
+in the specification. No code.
+**Decision:** the model found gaps in the tests and edge cases, and referred one decision
+back to me: count commits only from HEAD, or from all branches. I chose all branches, with
+the branch name on each commit, because the tool is meant to answer whether anything moved
+on a goal, and work on a side branch is movement too. The model refined it itself:
+`--branches --remotes` instead of `--all`, because `--all` pulls in the stash (`refs/stash`).
+**Correction:** the plan had gone through its own self-review and still had holes that
+only showed up when read with knowledge of the environment:
+- the DST change week (W43, 25.10): the tests used a fixed `+02:00`;
+- the "by committer date" test set both dates to the same value, so it distinguished nothing;
+- `git status` quotes Polish file names as `\305\274`;
+- no test for a missing configuration file (traceback instead of exit code 2);
+- no "Sunday 23:59" boundary, which the specification required.
+Observation for the comparison: in one-shot nobody read the plan, so none of this would
+have been noticed before the first run.
 
-## 3 — podział pracy między modele (2026-10-19)
+## 3 — splitting work between models (2026-10-19)
 
-**Prompt:** „Co możemy zlecać do Sonneta/Perplexity — zależy nam na dokładności, ale też
-na oszczędzaniu tokenów.”
-**Co powstało:** podział zadań z planu. Bez kodu.
-**Decyzja:** kryterium wyboru: im dokładniej plan określa zadanie (gotowe testy), tym
-tańszy może być wykonawca, bo o dokładności decydują testy, a nie model.
-- Sonnet (jeden agent, po kolei): zadania 1, 2, 4, 5. Piątka na końcu, bo zależy od trójki.
-- Opus (sesja główna): zadanie 3 (git), najwięcej subtelności, które mogą przejść
-  mimo zielonych testów; zadanie 6 (`/tydzien`), bo wymaga prywatnego kontekstu i mojej zgody.
-- Po każdym zadaniu Sonneta Opus czyta tylko diff i wynik pytest, nie całą implementację.
-- Jeden agent na cztery zadania zamiast agenta na zadanie: każdy nowy agent startuje
-  bez kontekstu i czyta plan oraz specyfikację (~10 tys. tokenów), co przy małych
-  zadaniach kosztuje tyle co sama praca.
-- Perplexity: brak zastosowania. Zachowanie gita i Pythona taniej i pewniej sprawdzić
-  lokalnie, dokumentację bibliotek przez context7.
-**Poprawka:** —
-**Do zmierzenia:** ile poprawek po przeglądzie wymagały zadania Sonneta, a ile zadanie
-Opusa. Wynik dopisać we wpisach z wykonania.
+**Prompt:** "What can we delegate to Sonnet/Perplexity? We care about accuracy, but also
+about saving tokens."
+**Outcome:** an assignment of the plan's tasks. No code.
+**Decision:** the selection criterion: the more precisely the plan specifies a task (ready
+tests), the cheaper the executor can be, because accuracy is decided by the tests, not
+the model.
+- Sonnet (one agent, sequentially): Tasks 1, 2, 4, 5. Five goes last because it depends on three.
+- Opus (main session): Task 3 (git), the most subtleties that can slip through despite
+  green tests; Task 6 (`/tydzien`), because it needs private context and my consent.
+- After each Sonnet task, Opus reads only the diff and the pytest output, not the whole
+  implementation.
+- One agent for four tasks instead of one agent per task: every new agent starts without
+  context and reads the plan and the specification (~10k tokens), which for small tasks
+  costs as much as the work itself.
+- Perplexity: no use. Git and Python behaviour is cheaper and more reliable to check
+  locally, library docs through context7.
+**Correction:** —
+**To measure:** how many post-review fixes the Sonnet tasks needed versus the Opus task.
+Add the result in the execution entries.
 
-## 4 — spec względem workshopu: poziom użytkownika a implementacja (2026-11-02)
+## 4 — the spec versus the workshop: user level and implementation (2026-11-02)
 
-**Prompt:** porównanie naszej specyfikacji z rozdziałem 17:45 nagrania (transkrypcja
-w `../transkrypcje/workshop-01-ai-coding-agents.md`).
-**Co powstało:** ten wpis. Bez zmian w specyfikacji i bez kodu.
-**Decyzja:** Alexey rozdziela specyfikację projektu (co narzędzie robi z perspektywy
-użytkownika, bez technologii) od specyfikacji funkcji (per zadanie). Nasz spec miesza
-te poziomy w około 20% treści: lista pól `snapshot.json`, wiersze o kodach wyjścia CLI
-w obsłudze błędów, sekcja Testy, linijka o zależności `anthropic`. Wszystkie te detale
-są już w planie. Spec zostaje bez zmian, bo zgodnie z workshopem (48:03) plan
-i specyfikacja to zasiew zadań, który po ich powstaniu się dezaktualizuje. Przepisanie
-go teraz nie zmieniłoby żadnej linijki kodu.
-**Poprawka:** —
-**Wniosek na dalej:** kryteria akceptacji zadania 6 (`/tydzien`) piszemy wyłącznie
-na poziomie użytkownika. Detale implementacji należą do planu.
+**Prompt:** compare our specification with the 17:45 chapter of the recording (from
+a local transcript, which is not in the repo).
+**Outcome:** this entry. No changes to the specification and no code.
+**Decision:** Alexey separates the project specification (what the tool does from the
+user's point of view, no technology) from feature specifications (per task). Our spec mixes
+these levels in about 20% of its content: the list of `snapshot.json` fields, rows about
+CLI exit codes in error handling, the Tests section, a line about the `anthropic`
+dependency. All of these details are already in the plan. The spec stays unchanged
+because, as the workshop says (48:03), the plan and the specification are a seed for the
+tasks and go stale once the tasks exist. Rewriting it now would not change a single line
+of code.
+**Correction:** —
+**Takeaway:** we write the acceptance criteria for Task 6 (`/tydzien`) at the user level
+only. Implementation details belong in the plan.
 
-## 5 — kryteria akceptacji zadania 6 (2026-11-02)
+## 5 — acceptance criteria for Task 6 (2026-11-02)
 
-**Prompt:** porównanie przebiegu `/tydzien` z procesem retrospektywy z workshopu (24:37–29:53)
-i dopisanie dwóch znalezionych luk do kryteriów zadania 6.
-**Co powstało:** sekcja „Kryteria akceptacji” i „Poza zakresem” w zadaniu 6 planu;
-krok 6 i przykład logu w specyfikacji. Bez kodu.
-**Decyzja:** model wskazał dwie luki, obie rozstrzygnęłam ja (wybrałam rekomendacje):
-- punkt planu ma id celu w nawiasie albo `(inne)`, żeby w kroku 5 dało się połączyć
-  zrobiony plan z ruchem przy celu. U Alexeya akcja ma opis, właściciela i termin;
-  u nas właściciel nie ma sensu, a brakowało powiązania z celem;
-- niezrobione punkty nie przechodzą same: przy każdym decyduję, czy przenieść, zmienić
-  czy porzucić. Po trzech tygodniach z rzędu asystent mówi to wprost, bez oceny.
-Kryteria w formacie tak/nie (workshop, 1:16:54: „da się wskazać na ekranie i powiedzieć
-tak albo nie”), wyłącznie na poziomie użytkownika, zgodnie z wnioskiem z wpisu 4.
-**Poprawka:** specyfikacja zmieniona mimo decyzji z wpisu 4, bo to nowa decyzja
-na poziomie użytkownika, a nie przeniesienie detalu implementacji.
+**Prompt:** compare the flow of `/tydzien` with the retrospective process from the
+workshop (24:37–29:53) and add the two gaps found to the criteria of Task 6.
+**Outcome:** the "Acceptance criteria" and "Out of scope" sections in Task 6 of the plan;
+step 6 and the log example in the specification. No code.
+**Decision:** the model pointed out two gaps, I settled both (choosing its recommendations):
+- a plan item carries the goal id in parentheses, or `(inne)` ("other"), so that step 5 can
+  connect a completed plan item with movement on a goal. In Alexey's version an action has
+  a description, an owner and a deadline; for us an owner makes no sense, but the link to
+  a goal was missing;
+- unfinished items do not carry over automatically: for each one I decide whether to carry
+  it over, change it or drop it. After three weeks in a row the assistant says so plainly,
+  without judgement.
+Criteria in a yes/no format (workshop, 1:16:54: "you can point at the screen and say yes
+or no"), at the user level only, following the takeaway from entry 4.
+**Correction:** the specification was changed despite the decision in entry 4, because
+this is a new user-level decision, not moving an implementation detail.
 
-## 6 — warianty stosu po fakcie (2026-12-02)
+## 6 — stack options after the fact (2026-12-02)
 
-**Prompt:** prompt z workshopu (37:08): „przeczytaj plan, zaproponuj kilka wariantów stosu
-i wyjaśnij każdy, bez kodu”. U Alexeya stos wybiera się przed planem; u nas był już
-w planie, więc to sprawdzenie decyzji, a nie wybór od zera.
-**Co powstało:** nic w plikach poza tym wpisem.
-**Decyzja:** model rozpisał cztery warianty:
-- A: Python + pydantic + PyYAML + `git` przez `subprocess` + argparse (obecny plan),
-- B: sam stdlib (`tomllib`, dataclasses), zero zależności, kosztem ręcznej walidacji
-  i zmiany specu na `zrodla.toml`,
-- C: GitPython/pygit2 + Typer: ładniejsze API, ale te same przypadki brzegowe do
-  obsłużenia i gorsza izolacja konfiguracji gita w testach,
-- D: bez kolektora, Claude sam woła `git log` w `/tydzien`: zero kodu, ale niepowtarzalne
-  granice tygodnia, gałęzie i strefy, brak testów.
-Go/Rust/Node odrzucone od razu. Rekomendacja A, bo spec wymaga błędu konfiguracji ze
-wskazaniem miejsca, a to daje pydantic. Wybrałam A, plan bez zmian.
-**Poprawka:** —
+**Prompt:** the prompt from the workshop (37:08): "read the plan, propose several stack
+options and explain each, no code". In Alexey's version the stack is chosen before the plan;
+ours was already in the plan, so this was a check of a decision, not a choice from scratch.
+**Outcome:** nothing in the files apart from this entry.
+**Decision:** the model laid out four options:
+- A: Python + pydantic + PyYAML + `git` via `subprocess` + argparse (the current plan),
+- B: stdlib only (`tomllib`, dataclasses), zero dependencies, at the cost of manual
+  validation and changing the spec to a TOML sources file,
+- C: GitPython/pygit2 + Typer: a nicer API, but the same edge cases to handle and worse
+  isolation of git configuration in tests,
+- D: no collector, Claude calls `git log` itself in `/tydzien`: zero code, but
+  non-repeatable week boundaries, branches and time zones, no tests.
+Go/Rust/Node rejected straight away. Recommendation A, because the spec requires
+configuration errors that point to the location, and pydantic gives that. I chose A,
+the plan stays unchanged.
+**Correction:** —
 
-## 7 — przegląd stosu linia po linii, całość przez uv (2026-12-02)
+## 7 — line-by-line stack review, everything via uv (2026-12-02)
 
-**Prompt:** za workshopem (ok. 46:00): zakwestionować każdą linię decyzji technicznych,
-bo model ma datę odcięcia wiedzy i mógł podać nieaktualne wersje. Potem: „całość przez uv”.
-**Co powstało:** zmiany w planie (Tech Stack, Global Constraints, zadanie 1 krok 1 i commit,
-zadanie 6 krok 1, wszystkie komendy testów). Bez kodu.
-**Decyzja:** model sprawdził wersje na PyPI i endoflife.date oraz to, co jest zainstalowane:
-- pydantic (2.14), PyYAML (6.0.4), pytest (9.2), hatchling, flagi gita (2.53), argparse,
-  `zoneinfo` bez zmian; dolnych granic nie podnosimy, dokładne wersje trzyma `uv.lock`;
-- Python 3.11 → **3.14**: jedyny 3.11 na komputerze to Anaconda (3.11.5), a
-  `uv venv --python 3.11` by go wybrał, tak jak stało się w `one-shot/`. 3.14 jest w systemie,
-  wsparcie do 2030; 3.15 jest nowszy, ale nic nie daje, a trzeba by go ściągać;
-- ja dorzuciłam: całość przez uv. Stąd `.python-version`, `uv sync`, `uv run pytest`,
-  `[dependency-groups] dev` zamiast extras, `uv.lock` w repo, `uv tool install --python 3.14`.
-**Poprawka:** README zakłada „to samo środowisko” co `one-shot/`, który działa na 3.11
-z Anacondy. Różnica wersji Pythona jest teraz jawna; nie powinna wpływać na porównanie
-metod, ale przy tabeli porównawczej trzeba o niej pamiętać.
+**Prompt:** following the workshop (around 46:00): question every line of the technical
+decisions, because the model has a knowledge cutoff and may have given outdated versions.
+Then: "everything via uv".
+**Outcome:** changes in the plan (Tech Stack, Global Constraints, Task 1 step 1 and commit,
+Task 6 step 1, all test commands). No code.
+**Decision:** the model checked versions on PyPI and endoflife.date, and what is installed:
+- pydantic (2.14), PyYAML (6.0.4), pytest (9.2), hatchling, git flags (2.53), argparse,
+  `zoneinfo` unchanged; we do not raise the lower bounds, exact versions are held in `uv.lock`;
+- Python 3.11 → **3.14**: the only 3.11 on the computer is Anaconda's (3.11.5), and
+  `uv venv --python 3.11` would pick it, as happened in `one-shot/`. 3.14 is on the system,
+  supported until 2030; 3.15 is newer but gives nothing and would have to be downloaded;
+- I added: everything via uv. Hence `.python-version`, `uv sync`, `uv run pytest`,
+  `[dependency-groups] dev` instead of extras, `uv.lock` in the repo, `uv tool install --python 3.14`.
+**Correction:** the README assumes "the same environment" as `one-shot/`, which runs on
+Anaconda's 3.11. The Python version difference is now explicit; it should not affect the
+comparison of methods, but it has to be remembered for the comparison table.
 
-## 8 — przegląd planu jako backlogu (2026-12-14)
+## 8 — reviewing the plan as a backlog (2026-12-14)
 
-**Prompt:** za workshopem (48:03): z planu robi się backlog zadań, z których każde jest
-niezależne, mieści się w jednej sesji, nie jest ani za małe, ani za duże i jest konkretną
-funkcją z celem, ocenianą z perspektywy produktu, a nie techniki. Przeszłyśmy przez
-6 zadań planu po kolei, każde tymi kryteriami.
-**Co powstało:** zmiany w planie (podział zadania 3, sprawdzenie na prawdziwym repo
-w zadaniu 5, nowe kryterium i poprawione oczekiwanie w zadaniu 6), jedno zdanie
-w specyfikacji. Bez kodu.
-**Decyzja:** wszystkie rozstrzygnęłam ja, za każdym razem zgodnie z rekomendacją modelu:
-- **cięcie po warstwach zostaje** (tydzień → konfiguracja → git → notatki → snapshot
-  i CLI → `/tydzien`). U Alexeya zadania są pionowe, każde daje coś do uruchomienia.
-  U nas działające narzędzie jest dopiero po zadaniu 5. Przepisanie planu na pionowe
-  kawałki kosztowałoby więcej, niż dałoby wcześniejsze uruchomienie, bo narzędzie jest
-  małe, a moduły to czyste funkcje z testami. Pionowo tniemy w zadaniu domowym
-  i w projekcie, dla porównania;
-- **zadanie 3 podzielone na 3a i 3b**: odpowiadało na dwa pytania użytkowniczki
-  („co się ruszyło” i „co wisi niedokończone”) i było największe w planie. 3a (commity
-  tygodnia, wszystkie pułapki stref i gałęzi) zostaje u Opusa, 3b (stan lokalny) idzie
-  do Sonneta, zgodnie z kryterium z wpisu 3;
-- zadania 1, 2 i 4 bez zmian. Zadanie 2 jest małe, ale połączenie z 1 nic nie daje,
-  bo oba robi ten sam agent po kolei;
-- **zadanie 5 dostaje sprawdzenie na repo kursu** (tak/nie: commity, niewypchnięte,
-  polskie znaki). Przy cięciu po warstwach to pierwsze miejsce, w którym moduły się
-  spotykają, a przykładowa konfiguracja z wymyślonymi ścieżkami pokazałaby same
-  ostrzeżenia;
-- **zadanie 6 dostaje kryterium o datach modyfikacji**: notatkę „zmienioną” wykrywa
-  mtime, który ruszają też synchronizacja i `git pull`. Sprawdzić przy pierwszym
-  prawdziwym `/tydzien`, a nie naprawiać na zapas;
-- krok 4 GitHub issues z workshopu pominięty: repo kursu jest publiczne i wspólne
-  dla obu metod, a zadanie 6 dotyczy prywatnego katalogu. Backlogiem zostaje plan.
-**Poprawka:** przegląd złapał dwie rzeczy, które przeszły przez przegląd z wpisu 2:
-- spec i plan mówiły o celach Q4 z kamieniami na październik i listopad. Kolektor
-  powstanie już po Q4, więc teraz „cele na bieżący kwartał”. Zmiana w specu, bo to
-  poziom użytkownika (wpis 4);
-- zadanie 6 obiecywało kod 2 przy pustych ścieżkach w `zrodla.yaml`, a zadanie 2 uznaje
-  cel bez ścieżek za poprawny. Agent trzymający się planu mógłby „naprawiać” poprawne
-  zachowanie. Teraz: kod 0 z pustymi listami, kod 2 tylko przy błędzie w pliku.
-Obserwacja do porównania: oba błędy to rozjazd między zadaniami albo między planem
-a kalendarzem. Przegląd jednego zadania naraz ich nie widzi, przegląd całości jako
-backlogu tak.
+**Prompt:** following the workshop (48:03): the plan becomes a backlog of tasks, each of
+which is independent, fits in one session, is neither too small nor too big, and is
+a concrete feature with a goal, judged from the product perspective rather than the
+technical one. We went through the plan's 6 tasks one by one, each against these criteria.
+**Outcome:** changes in the plan (Task 3 split, a check on a real repository in Task 5,
+a new criterion and a corrected expectation in Task 6), one sentence in the specification.
+No code.
+**Decision:** I settled all of them, each time in line with the model's recommendation:
+- **slicing by layers stays** (week → configuration → git → notes → snapshot and CLI →
+  `/tydzien`). Alexey's tasks are vertical, each gives something you can run. Here the
+  working tool appears only after Task 5. Rewriting the plan into vertical slices would
+  cost more than an earlier first run would give, because the tool is small and the
+  modules are pure functions with tests. The homework and the project get vertical
+  slicing, for comparison;
+- **Task 3 split into 3a and 3b**: it answered two of the user's questions ("what moved"
+  and "what is left unfinished") and was the biggest in the plan. 3a (commits of the week,
+  all the time zone and branch pitfalls) stays with Opus, 3b (local state) goes to Sonnet,
+  following the criterion from entry 3;
+- Tasks 1, 2 and 4 unchanged. Task 2 is small, but merging it with 1 gives nothing,
+  because the same agent does both in sequence;
+- **Task 5 gets a check on the course repository** (yes/no: commits, unpushed, Polish
+  characters). With layered slicing this is the first place the modules meet, and the
+  example configuration with made-up paths would only show warnings;
+- **Task 6 gets a criterion about modification times**: a "changed" note is detected by
+  mtime, which syncing and `git pull` also touch. Check it at the first real `/tydzien`
+  instead of fixing it up front;
+- the GitHub issues step from the workshop skipped: the course repo is public and shared
+  by both methods, and Task 6 concerns a private directory. The plan stays the backlog.
+**Correction:** the review caught two things that had slipped through the review in entry 2:
+- the spec and the plan talked about Q4 goals with milestones for October and November.
+  The collector will be built after Q4, so now it says "goals for the current quarter".
+  Changed in the spec, because it is the user level (entry 4);
+- Task 6 promised exit code 2 for empty paths in the sources file, while Task 2 treats
+  a goal without paths as valid. An agent following the plan could start "fixing"
+  correct behaviour. Now: exit code 0 with empty lists, exit code 2 only for an error in
+  the file.
+Observation for the comparison: both errors are mismatches between tasks, or between the
+plan and the calendar. Reviewing one task at a time does not see them; reviewing the
+whole thing as a backlog does.
+
+## 9 — the repository switches to English (2026-12-14)
+
+**Prompt:** "I'm wondering whether what goes to GitHub should be in English." The reason:
+the repository is meant to work as a portfolio.
+**Outcome:** the spec, the plan, this journal and the READMEs translated; the spec and the
+plan renamed (`tydzien-collect` → `weekly-collect`); in the plan, English snapshot keys
+(`week`, `start`, `end`, `generated_at`, `goals`, `warnings`) and field names,
+`zrodla.yaml` → `sources.yaml`, problem messages in English, and a global constraint that
+everything committed is in English. No code.
+**Decision:** the model proposed the rule "conversation in Polish, files in the repo in
+English from the start", with no two language versions to keep in sync, which would drift
+apart the same way the workshop's spec drifts from the code. I accepted it, and decided:
+- translate once, now: there is no code yet, so the change touches only documents;
+- keep Polish where it is data or private: test data that exercises Polish characters
+  (`Zażółć gęślą`, `zażółć.md`), the private `/tydzien` command and its files (`kontekst.md`,
+  `logi/`), whose examples in the spec stay in Polish with a glossary;
+- leave the 14 Polish commit messages already on GitHub as they are; new ones are in English;
+- `one-shot/` code stays as it was built (it is the comparison baseline), only its README
+  is translated;
+- the rule goes into `AGENTS.md`, but in the course chapter about it (1:03:07), not earlier.
+**Correction:** the first translation of the spec turned the examples of private files
+(the weekly log, the milestones) into English. That would have silently changed what
+the Polish ritual writes, so they went back to Polish with a glossary.

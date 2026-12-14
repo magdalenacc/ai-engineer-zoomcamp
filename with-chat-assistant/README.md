@@ -1,54 +1,54 @@
 # with-chat-assistant
 
-To samo zadanie co w `../one-shot`: narzędzie do cotygodniowego feedbacku do własnych
-projektów. Różnica jest w metodzie budowania, nie w celu.
+The same task as in `../one-shot`: a tool for weekly feedback on my own projects. The
+difference is in the method of building it, not in the goal.
 
-- **one-shot** — jeden prompt, jedna sesja, pełna specyfikacja z góry. Model dostał
-  kontekst środowiska i zbudował całość, łącznie z testami, zanim padło pierwsze pytanie
-  o szczegół implementacji.
-- **with-chat-assistant** (to repo) — budowa w dialogu: mały krok, uruchomienie, poprawka,
-  kolejny krok. Decyzje zapadają w trakcie, nie na starcie.
+- **one-shot**: one prompt, one session, a complete specification up front. The model got
+  the context of the environment and built everything, including tests, before a single
+  question about an implementation detail was asked.
+- **with-chat-assistant** (this directory): building in dialogue: a small step, a run,
+  a fix, the next step. Decisions are made along the way, not at the start.
 
-Sens porównania jest taki, że oba wychodzą od tej samej specyfikacji i tego samego
-środowiska. Jeśli różnią się wynikiem, różnica pochodzi z metody.
+The point of the comparison is that both start from the same specification and the same
+environment. If their results differ, the difference comes from the method.
 
-## Co porównujemy
+## What we compare
 
-Wypełniane w trakcie pracy — nie zgadujemy z góry.
+Filled in while working: we do not guess up front.
 
-| Wymiar | one-shot | with-chat-assistant |
+| Dimension | one-shot | with-chat-assistant |
 |---|---|---|
-| Czas do pierwszego działającego uruchomienia | | |
-| Liczba tur rozmowy | | |
-| Linie kodu produkcyjnego / testów | | |
-| Testy przechodzące na koniec | | |
-| Błędy wykryte dopiero przy uruchomieniu | | |
-| Decyzje projektowe podjęte przez model bez pytania | | |
-| Rzeczy, które trzeba było cofnąć | | |
+| Time to the first working run | | |
+| Number of conversation turns | | |
+| Lines of production code / tests | | |
+| Tests passing at the end | | |
+| Bugs found only when running | | |
+| Design decisions made by the model without asking | | |
+| Things that had to be undone | | |
 
-## Dziennik
+## Journal
 
-Przebieg budowy zapisujemy w [`JOURNAL.md`](JOURNAL.md) — to jest właściwy artefakt
-tego repo. Kod pokaże *co* powstało; dziennik pokazuje *dlaczego tak* i gdzie metoda
-iteracyjna zadziałała lepiej albo gorzej niż jeden strzał.
+The build process is recorded in [`JOURNAL.md`](JOURNAL.md): that is the real artifact of
+this directory. The code shows *what* was built; the journal shows *why this way* and where
+the iterative method worked better or worse than a single shot.
 
-## Specyfikacja (wspólna dla obu podejść)
+## Specification (shared by both approaches)
 
-Narzędzie CLI, które raz w tygodniu:
+A CLI tool that once a week:
 
-1. czyta skonfigurowaną listę projektów, gdzie projekt = zbiór lokalnych repozytoriów git
-   plus katalogów z notatkami markdown, opisany celem w jednym zdaniu,
-2. zbiera z nich aktywność za tydzień ISO (poniedziałek–niedziela): commity, zmiany linii,
-   ruch w notatkach, sygnały ostrzegawcze typu niezacommitowane pliki,
-3. wysyła zebrany materiał do modelu i dostaje ustrukturyzowany feedback: status projektu,
-   co ruszyło, ryzyka, 1–3 działania na przyszły tydzień,
-4. rozlicza plan zaproponowany tydzień wcześniej,
-5. renderuje raport do markdowna i do strony HTML.
+1. reads a configured list of projects, where a project = a set of local git repositories
+   plus markdown notes directories, described by a one-sentence goal,
+2. collects their activity for an ISO week (Monday–Sunday): commits, line changes,
+   movement in notes, warning signals such as uncommitted files,
+3. sends the collected material to a model and gets structured feedback: project status,
+   what moved, risks, 1–3 actions for next week,
+4. reviews the plan proposed a week earlier,
+5. renders the report to markdown and to an HTML page.
 
-Zbieranie danych musi działać bez dostępu do modelu — raport z samych faktów jest
-poprawnym wynikiem, nie trybem awaryjnym.
+Data collection must work without access to the model: a report made of facts alone is
+a valid result, not a fallback mode.
 
-## Uruchomienie
+## Running
 
 ```bash
 uv venv --python 3.11 .venv

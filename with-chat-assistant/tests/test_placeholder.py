@@ -1,4 +1,4 @@
-"""Pierwszy test istnieje po to, żeby pipeline testowy działał od tury zerowej."""
+"""The first test exists so that the test pipeline works from turn zero."""
 
 import wfeed_chat
 

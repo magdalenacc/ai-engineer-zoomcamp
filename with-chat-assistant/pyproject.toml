@@ -1,7 +1,7 @@
 [project]
 name = "wfeed-chat"
 version = "0.1.0"
-description = "Cotygodniowy feedback do projektów — wersja budowana iteracyjnie z asystentem."
+description = "Weekly project feedback, the version built iteratively with an assistant."
 requires-python = ">=3.11"
 dependencies = [
     "anthropic>=1.0",

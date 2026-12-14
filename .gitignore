@@ -4,5 +4,5 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 
-# Transkrypcje nagrań: cudza treść, tylko lokalnie
+# Recording transcripts: third-party content, local only
 transkrypcje/

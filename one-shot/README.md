@@ -1,87 +1,91 @@
-# wfeed — cotygodniowy feedback do własnych projektów
+# wfeed: weekly feedback on your own projects
 
-Raz w tygodniu zbiera ślady Twojej pracy z lokalnych repozytoriów git i katalogów
-notatek, wysyła je do Claude i zwraca feedback: co ruszyło, co stoi, co warto zrobić
-w przyszłym tygodniu — oraz rozliczenie planu sprzed tygodnia.
+Once a week it collects traces of your work from local git repositories and notes
+directories, sends them to Claude and returns feedback: what moved, what is stuck, what is
+worth doing next week, plus a review of the plan from a week ago.
 
-Nie jest to podsumowanie `git log`. Model dostaje **cel każdego projektu** i ocenia
-tydzień przez jego pryzmat: 40 commitów z literówkami to nie jest tydzień pracy nad celem.
+It is not a `git log` summary. The model gets **the goal of each project** and judges the
+week through it: 40 commits fixing typos is not a week of work towards the goal.
 
-## Jak to działa
+> This directory is the baseline for the comparison with `../with-chat-assistant`, so it is
+> kept exactly as it was built: the code, the prompts and the report are in Polish. Only
+> this README has been translated.
+
+## How it works
 
 ```
 projects.yaml ──► collect ──► snapshot.json ──► analyze ──► feedback.json ──► report ──► .md + .html
                   (git,                          (Claude,
-                   notatki)                       structured output)
+                   notes)                         structured output)
 ```
 
-Trzy warstwy są rozdzielone celowo:
+The three layers are separated on purpose:
 
-- **collect** nie dotyka modelu — to czysta funkcja od stanu dysku do JSON-a. Da się
-  ją testować, odtwarzać i przeglądać bez wydawania złotówki.
-- **analyze** to jedyne miejsce, które rozmawia z API. Wynik jest wymuszony schematem
-  (`output_format`), więc raport nigdy nie dostanie luźnego tekstu do sparsowania.
-- **report** renderuje zapisane dane. Zmiana wyglądu nie wymaga ponownego pytania modelu.
+- **collect** does not touch the model: it is a pure function from the state of the disk
+  to JSON. It can be tested, replayed and inspected without spending a penny.
+- **analyze** is the only place that talks to the API. The result is enforced by a schema
+  (`output_format`), so the report never gets loose text to parse.
+- **report** renders saved data. Changing the look does not require asking the model again.
 
-Snapshoty zostają na dysku, więc feedback z tygodnia N+1 może rozliczyć plan z tygodnia N.
+Snapshots stay on disk, so the feedback for week N+1 can review the plan from week N.
 
-## Instalacja
+## Installation
 
 ```bash
 uv venv --python 3.11 .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
 ```
 
-Konfiguracja projektów (plik z Twoimi ścieżkami nie trafia do repo):
+Project configuration (the file with your paths does not go into the repo):
 
 ```bash
 cp projects.example.yaml projects.yaml
 ```
 
-Poświadczenia do API:
+API credentials:
 
 ```bash
-ant auth login          # albo: export ANTHROPIC_API_KEY=...
+ant auth login          # or: export ANTHROPIC_API_KEY=...
 ```
 
-## Użycie
+## Usage
 
 ```bash
-wfeed run                       # zbierz + przeanalizuj + zrenderuj bieżący tydzień
-wfeed run --week last           # to samo dla poprzedniego tygodnia
-wfeed collect                   # tylko zbieranie danych
-wfeed analyze                   # tylko analiza zebranego snapshotu
-wfeed report --no-llm           # raport z samych faktów, bez modelu
-wfeed report --to ~/Documents/"Obsidian Vault"/Notatki   # kopia notatki do vaulta
-wfeed show                      # które tygodnie są już zebrane
+wfeed run                       # collect + analyze + render the current week
+wfeed run --week last           # the same for the previous week
+wfeed collect                   # data collection only
+wfeed analyze                   # analysis of the collected snapshot only
+wfeed report --no-llm           # a report of facts only, without the model
+wfeed report --to ~/Documents/"Obsidian Vault"/Notatki   # copy of the note into the vault
+wfeed show                      # which weeks have already been collected
 ```
 
-### Bez kredytów API
+### Without API credits
 
-`wfeed analyze` woła model przez API i płaci za tokeny. Jeśli nie chcesz płacić,
-ta sama droga rozpada się na dwa kroki z asystentem w czacie pośrodku:
+`wfeed analyze` calls the model through the API and pays for tokens. If you do not want
+to pay, the same path splits into two steps with a chat assistant in between:
 
 ```bash
-wfeed brief                     # zapisuje brief/<tydzień>.brief.md
-# …przekazujesz brief asystentowi, zapisujesz odpowiedź jako
-#   brief/<tydzień>.feedback.json
-wfeed ingest                    # waliduje schematem i zapisuje jak wynik z API
+wfeed brief                     # writes brief/<week>.brief.md
+# …you hand the brief to the assistant and save the answer as
+#   brief/<week>.feedback.json
+wfeed ingest                    # validates against the schema and saves it like an API result
 wfeed report
 ```
 
-Brief zawiera instrukcję, schemat odpowiedzi z dopuszczalnymi wartościami pól
-i komplet danych tygodnia. `ingest` sprawdza odpowiedź **tym samym modelem
-pydantica**, którym API wymusza strukturę, więc obie drogi produkują identyczny
-obiekt i renderer nie widzi między nimi różnicy. Katalog `brief/` jest w `.gitignore`.
+The brief contains the instruction, the response schema with the allowed field values,
+and the full data for the week. `ingest` validates the response with **the same pydantic
+model** that the API uses to enforce the structure, so both paths produce an identical
+object and the renderer cannot tell them apart. The `brief/` directory is in `.gitignore`.
 
-Wybór tygodnia: `--week current` (domyślnie), `last`, `-3` (trzy tygodnie wstecz)
-albo `2026-W37`. Tydzień jest tygodniem ISO: poniedziałek–niedziela.
+Choosing the week: `--week current` (default), `last`, `-3` (three weeks back) or
+`2026-W37`. The week is an ISO week: Monday–Sunday.
 
-Bez zainstalowanego skryptu: `.venv/bin/python -m wfeed …`.
+Without the installed script: `.venv/bin/python -m wfeed …`.
 
-## Konfiguracja
+## Configuration
 
-`projects.yaml` opisuje, co jest projektem i skąd czytać sygnały:
+`projects.yaml` describes what a project is and where to read signals from:
 
 ```yaml
 projects:
@@ -96,61 +100,64 @@ projects:
       - path: ~/praca/notatki-badawcze
 ```
 
-Narzędzie nie wie nic o tym, na czym pracuje — wszystko przychodzi z `projects.yaml`,
-który zostaje na Twoim dysku. W repozytorium jest wyłącznie neutralny przykład.
+(The example is in Polish, like `projects.example.yaml`: "a research project; a working
+data pipeline from raw input to results and a paper describing the method; quarterly goal:
+first results on a real dataset".)
 
-`goal` jest najważniejszym polem — bez niego model umie tylko podsumować ruch.
-Ten sam katalog może być jednocześnie repozytorium i źródłem notatek: commity mówią
-o tempie, notatki o kierunku.
+The tool knows nothing about what you work on: everything comes from `projects.yaml`,
+which stays on your disk. The repository only contains a neutral example.
 
-Przydatne ustawienia w `settings`:
+`goal` is the most important field: without it the model can only summarize activity.
+The same directory can be both a repository and a notes source: commits tell you about
+pace, notes about direction.
 
-| klucz | znaczenie |
+Useful settings in `settings`:
+
+| key | meaning |
 |---|---|
-| `max_diff_bytes` | ile znaków diffa na projekt trafia do modelu (domyślnie 30 000) |
-| `max_notes` | ile ruszonych notatek opisać na katalog |
-| `effort` | głębokość rozumowania modelu (`low`…`max`) |
-| `data_dir` / `out_dir` | gdzie lądują snapshoty i raporty |
-| `context` | kto pracuje i w jakich realiach — trafia do promptu jako kontekst |
+| `max_diff_bytes` | how many characters of diff per project go to the model (default 30,000) |
+| `max_notes` | how many touched notes to describe per directory |
+| `effort` | the model's reasoning depth (`low`…`max`) |
+| `data_dir` / `out_dir` | where snapshots and reports go |
+| `context` | who is working and in what circumstances: goes into the prompt as context |
 
-## Co narzędzie liczy jako sygnał
+## What the tool counts as a signal
 
-Poza oczywistymi commitami i churnem zbiera rzeczy, które zwykle umykają:
+Besides the obvious commits and churn, it collects things that usually slip by:
 
-- **niezacommitowane pliki** — praca, która istnieje tylko na Twoim dysku,
-- **commity niewypchnięte na zdalne repo** — praca, która istnieje tylko lokalnie,
-- **dni od ostatniego commita** w projektach, w których w tym tygodniu była cisza,
-- **otwarte checkboxy w całym katalogu notatek**, nie tylko w plikach ruszonych w tym
-  tygodniu — długi ogon niedokończonych spraw rośnie niezależnie od bieżącej pracy,
-- **próbkę diffa**, żeby feedback mógł dotyczyć kodu, a nie tylko statystyk.
+- **uncommitted files**: work that exists only on your disk,
+- **commits not pushed to the remote**: work that exists only locally,
+- **days since the last commit** in projects that were quiet this week,
+- **open checkboxes in the whole notes directory**, not only in files touched this
+  week: the long tail of unfinished things grows independently of current work,
+- **a diff sample**, so the feedback can be about the code, not only statistics.
 
-Filtrowanie po dacie idzie po dacie **commitera**, nie autora — tak samo jak
-`git log --since`. Po rebase liczy się moment, w którym praca wylądowała w drzewie.
+Date filtering uses the **committer** date, not the author date, the same as
+`git log --since`. After a rebase, what counts is the moment the work landed in the tree.
 
-## Koszt
+## Cost
 
-Jedno uruchomienie `analyze` to około 40 tys. tokenów wejścia (przy `max_diff_bytes: 30000`
-i sześciu projektach) i kilka tysięcy wyjścia. Stała instrukcja systemowa jest
-cache'owana między tygodniami. Raport podaje zużycie tokenów w stopce, więc widać,
-czy budżet nie ucieka.
+One `analyze` run is about 40k input tokens (with `max_diff_bytes: 30000` and six projects)
+and a few thousand output tokens. The fixed system instruction is cached between weeks.
+The report shows token usage in its footer, so you can see whether the budget is slipping.
 
-Zbieranie i renderowanie są darmowe — `wfeed report --no-llm` daje pełne fakty bez API,
-a ścieżka `brief` → `ingest` daje pełny feedback bez ani jednego zapytania do API.
+Collecting and rendering are free: `wfeed report --no-llm` gives the full facts without
+the API, and the `brief` → `ingest` path gives full feedback without a single API request.
 
-## Testy
+## Tests
 
 ```bash
 .venv/bin/python -m pytest
 ```
 
-Testy kolektorów budują prawdziwe repozytorium git w `tmp_path`, więc sprawdzają
-zachowanie gita, a nie atrapę. Testy analizy podstawiają klienta — nie wywołują API.
+The collector tests build a real git repository in `tmp_path`, so they check git's
+behaviour, not a mock. The analysis tests substitute the client: they do not call the API.
 
-## Ograniczenia
+## Limitations
 
-- Diff jest obcinany do budżetu, więc model widzi fragment tygodnia i jest o tym
-  poinformowany w prompcie. Przy bardzo dużych tygodniach warto podnieść `max_diff_bytes`.
-- Aktywność notatek opiera się na czasie modyfikacji pliku. Przeniesienie pliku albo
-  `git checkout` odświeży mtime i podniesie fałszywy alarm.
-- Narzędzie czyta wyłącznie lokalne katalogi. Praca, której nie ma na dysku
-  (komentarze w MR-ach, spotkania, maile), jest dla niego niewidzialna.
+- The diff is truncated to the budget, so the model sees a fragment of the week and is
+  told so in the prompt. For very large weeks it is worth raising `max_diff_bytes`.
+- Notes activity is based on file modification time. Moving a file or a `git checkout`
+  refreshes the mtime and raises a false alarm.
+- The tool reads local directories only. Work that is not on disk (comments in merge
+  requests, meetings, emails) is invisible to it.

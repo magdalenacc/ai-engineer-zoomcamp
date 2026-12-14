@@ -1,32 +1,33 @@
-# ai-engineer-zoomcamp — course
+# ai-engineer-zoomcamp: course work
 
-Materiał kursowy z AI Engineer Zoomcamp. Trzy katalogi, każdy samodzielny.
+Course work for [AI Dev Tools Zoomcamp](https://github.com/DataTalksClub/ai-dev-tools-zoomcamp)
+(DataTalksClub). Three directories, each self-contained.
 
-| Katalog | Co to jest |
+| Directory | What it is |
 |---|---|
-| [`one-shot/`](one-shot) | Narzędzie do cotygodniowego feedbacku do własnych projektów, zbudowane w jednej sesji z pełną specyfikacją z góry. Działa. |
-| [`with-chat-assistant/`](with-chat-assistant) | To samo zadanie budowane iteracyjnie, w dialogu z asystentem. Wraz z dziennikiem decyzji. |
-| [`homework/`](homework) | Zadania domowe, moduł po module. |
+| [`one-shot/`](one-shot) | A tool for weekly feedback on my own projects, built in a single session from a complete specification given up front. Works. |
+| [`with-chat-assistant/`](with-chat-assistant) | The same task built iteratively, in dialogue with an assistant, together with a decision journal. |
+| [`homework/`](homework) | Homework, module by module. |
 
-## Po co porównanie one-shot vs iteracyjnie
+## Why compare one-shot and iterative
 
-Dwa pierwsze katalogi rozwiązują to samo zadanie różnymi metodami. Startują z tej samej
-specyfikacji i tego samego środowiska: te same repozytoria git, te same katalogi notatek,
-ten sam model. Jeśli wyniki się różnią, różnica pochodzi z metody prowadzenia pracy,
-a nie z zadania.
+The first two directories solve the same task with different methods. They start from the
+same specification and the same environment: the same git repositories, the same notes
+directories, the same model. If the results differ, the difference comes from the way of
+working, not from the task.
 
-Wnioski z porównania lądują w [`with-chat-assistant/README.md`](with-chat-assistant/README.md),
-a przebieg — w [`with-chat-assistant/JOURNAL.md`](with-chat-assistant/JOURNAL.md).
+Conclusions from the comparison go into [`with-chat-assistant/README.md`](with-chat-assistant/README.md),
+and the process into [`with-chat-assistant/JOURNAL.md`](with-chat-assistant/JOURNAL.md).
 
-## Projekt zaliczeniowy
+## Course project
 
-Jest w osobnym repozytorium, bo żyje dalej po kursie:
+It lives in a separate repository, because it continues after the course:
 [notes-consistency-checker](https://github.com/magdalenacc/notes-consistency-checker).
 
-## Każdy katalog jest samodzielny
+## Each directory is self-contained
 
-Osobne `pyproject.toml`, osobne środowisko, osobne testy. Nic nie importuje się
-między katalogami — dzielą specyfikację, nie kod.
+Separate `pyproject.toml`, separate environment, separate tests. Nothing is imported
+across directories: they share a specification, not code.
 
 ```bash
 cd one-shot
@@ -35,3 +36,9 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 cp projects.example.yaml projects.yaml
 .venv/bin/python -m pytest
 ```
+
+## Language
+
+Everything in this repository is in English, except `one-shot/` code and output, which
+were built in Polish and are kept as they are, as the comparison baseline. The early
+commit messages are in Polish too.
