@@ -147,3 +147,45 @@ zadanie 6 krok 1, wszystkie komendy testów). Bez kodu.
 **Poprawka:** README zakłada „to samo środowisko” co `one-shot/`, który działa na 3.11
 z Anacondy. Różnica wersji Pythona jest teraz jawna; nie powinna wpływać na porównanie
 metod, ale przy tabeli porównawczej trzeba o niej pamiętać.
+
+## 8 — przegląd planu jako backlogu (2026-12-14)
+
+**Prompt:** za workshopem (48:03): z planu robi się backlog zadań, z których każde jest
+niezależne, mieści się w jednej sesji, nie jest ani za małe, ani za duże i jest konkretną
+funkcją z celem, ocenianą z perspektywy produktu, a nie techniki. Przeszłyśmy przez
+6 zadań planu po kolei, każde tymi kryteriami.
+**Co powstało:** zmiany w planie (podział zadania 3, sprawdzenie na prawdziwym repo
+w zadaniu 5, nowe kryterium i poprawione oczekiwanie w zadaniu 6), jedno zdanie
+w specyfikacji. Bez kodu.
+**Decyzja:** wszystkie rozstrzygnęłam ja, za każdym razem zgodnie z rekomendacją modelu:
+- **cięcie po warstwach zostaje** (tydzień → konfiguracja → git → notatki → snapshot
+  i CLI → `/tydzien`). U Alexeya zadania są pionowe, każde daje coś do uruchomienia.
+  U nas działające narzędzie jest dopiero po zadaniu 5. Przepisanie planu na pionowe
+  kawałki kosztowałoby więcej, niż dałoby wcześniejsze uruchomienie, bo narzędzie jest
+  małe, a moduły to czyste funkcje z testami. Pionowo tniemy w zadaniu domowym
+  i w projekcie, dla porównania;
+- **zadanie 3 podzielone na 3a i 3b**: odpowiadało na dwa pytania użytkowniczki
+  („co się ruszyło” i „co wisi niedokończone”) i było największe w planie. 3a (commity
+  tygodnia, wszystkie pułapki stref i gałęzi) zostaje u Opusa, 3b (stan lokalny) idzie
+  do Sonneta, zgodnie z kryterium z wpisu 3;
+- zadania 1, 2 i 4 bez zmian. Zadanie 2 jest małe, ale połączenie z 1 nic nie daje,
+  bo oba robi ten sam agent po kolei;
+- **zadanie 5 dostaje sprawdzenie na repo kursu** (tak/nie: commity, niewypchnięte,
+  polskie znaki). Przy cięciu po warstwach to pierwsze miejsce, w którym moduły się
+  spotykają, a przykładowa konfiguracja z wymyślonymi ścieżkami pokazałaby same
+  ostrzeżenia;
+- **zadanie 6 dostaje kryterium o datach modyfikacji**: notatkę „zmienioną” wykrywa
+  mtime, który ruszają też synchronizacja i `git pull`. Sprawdzić przy pierwszym
+  prawdziwym `/tydzien`, a nie naprawiać na zapas;
+- krok 4 GitHub issues z workshopu pominięty: repo kursu jest publiczne i wspólne
+  dla obu metod, a zadanie 6 dotyczy prywatnego katalogu. Backlogiem zostaje plan.
+**Poprawka:** przegląd złapał dwie rzeczy, które przeszły przez przegląd z wpisu 2:
+- spec i plan mówiły o celach Q4 z kamieniami na październik i listopad. Kolektor
+  powstanie już po Q4, więc teraz „cele na bieżący kwartał”. Zmiana w specu, bo to
+  poziom użytkownika (wpis 4);
+- zadanie 6 obiecywało kod 2 przy pustych ścieżkach w `zrodla.yaml`, a zadanie 2 uznaje
+  cel bez ścieżek za poprawny. Agent trzymający się planu mógłby „naprawiać” poprawne
+  zachowanie. Teraz: kod 0 z pustymi listami, kod 2 tylko przy błędzie w pliku.
+Obserwacja do porównania: oba błędy to rozjazd między zadaniami albo między planem
+a kalendarzem. Przegląd jednego zadania naraz ich nie widzi, przegląd całości jako
+backlogu tak.

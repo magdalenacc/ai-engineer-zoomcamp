@@ -160,8 +160,9 @@ Zależność `anthropic` z `pyproject.toml` przestaje być potrzebna i zostanie 
 
 ## Warunek wstępny (poza kodem)
 
-Przed pierwszym `/tydzien`: ustalić cele Q4 (id, termin, kryterium, kamienie na październik
-i listopad) w `kontekst.md` i wypełnić `zrodla.yaml`. Cele Q3 wygasły.
+Przed pierwszym `/tydzien`: ustalić cele na bieżący kwartał (id, termin, kryterium, kamienie
+na najbliższe miesiące) w `kontekst.md` i wypełnić `zrodla.yaml`. Cele z poprzednich kwartałów
+wygasły.
 
 ## Kiedy uznamy, że działa
 

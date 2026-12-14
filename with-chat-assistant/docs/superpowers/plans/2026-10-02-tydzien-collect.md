@@ -28,13 +28,13 @@
 
 ## Review Focus
 
-1. **Repo bez żadnego commita** (świeży `git init`): brak crasha, `dni_od_ostatniego_commita = null`, pusta lista commitów. Test w zadaniu 3.
-2. **Commit ze strefą inną niż lokalna** (`+00:00` przy lokalnym `+02:00`) blisko granicy tygodnia: o przynależności decyduje moment w czasie, nie zapis godziny. Test w zadaniu 3.
+1. **Repo bez żadnego commita** (świeży `git init`): brak crasha, `dni_od_ostatniego_commita = null`, pusta lista commitów. Testy w zadaniach 3a i 3b.
+2. **Commit ze strefą inną niż lokalna** (`+00:00` przy lokalnym `+02:00`) blisko granicy tygodnia: o przynależności decyduje moment w czasie, nie zapis godziny. Test w zadaniu 3a.
 3. **Katalog notatek z ukrytymi podkatalogami** (`.git`, `.obsidian`) i plikami innymi niż `.md`: pomijane. Test w zadaniu 4.
 4. **Ta sama ścieżka jako repo i jako notatki** jednego celu (spec to dopuszcza): obie sekcje wypełnione, bez ostrzeżeń o ścieżce (ostrzeżenie „brak upstreamu” jest w porządku). Test w zadaniu 5.
 5. **Ścieżka w `zrodla.yaml` wskazująca plik zamiast katalogu**: ostrzeżenie, nie wyjątek. Test w zadaniu 5.
 6. **Tydzień ze zmianą czasu** (W43 2026, 25.10 w `Europe/Warsaw`): `od` ma `+02:00`, `do` ma `+01:00`. Granic nie wolno liczyć stałym przesunięciem z `datetime.now()`. Test w zadaniu 1.
-7. **Praca na gałęzi pobocznej przy innym HEAD**: commit się liczy i ma nazwę gałęzi. Test w zadaniu 3.
+7. **Praca na gałęzi pobocznej przy innym HEAD**: commit się liczy i ma nazwę gałęzi. Test w zadaniu 3a.
 
 ---
 
@@ -191,7 +191,7 @@ git commit -m "Konfiguracja źródeł: cel → repo i notatki, walidacja z miejs
 
 ---
 
-### Task 3: Fakty z repozytorium git
+### Task 3a: Commity tygodnia z repozytorium git
 
 **Files:**
 - Create: `src/wfeed_chat/git_facts.py`
@@ -202,9 +202,9 @@ git commit -m "Konfiguracja źródeł: cel → repo i notatki, walidacja z miejs
 - Consumes: `Week` (Task 1)
 - Produces:
   - `class Commit(BaseModel): data: datetime; temat: str; plikow: int; galaz: str`, gdzie `galaz` to ref, przez który commit został osiągnięty (`%S`), bez prefiksu `refs/heads/` (zdalne zostają jako `origin/...`)
-  - `class RepoFacts(BaseModel): sciezka: str; commity: list[Commit]; niezacommitowane: list[str]; niewypchniete: int | None; dni_od_ostatniego_commita: int | None`
-  - `collect_repo(path: Path, week: Week, now: datetime) -> tuple[RepoFacts | None, list[str]]`: drugi element to opisy problemów po polsku; `None` gdy ścieżka nie istnieje albo nie jest repo
-- Fixture'y w `conftest.py`, używane też w Task 5:
+  - `class RepoFacts(BaseModel): sciezka: str; commity: list[Commit]` (pola stanu lokalnego dochodzą w Task 3b)
+  - `collect_repo(path: Path, week: Week, now: datetime) -> tuple[RepoFacts | None, list[str]]`: drugi element to opisy problemów po polsku; `None` gdy ścieżka nie istnieje albo nie jest repo. `now` jeszcze nieużywane, potrzebne w Task 3b; sygnatura od razu docelowa, żeby Task 3b nie zmieniał wywołań.
+- Fixture'y w `conftest.py`, używane też w Task 3b i Task 5:
   - autouse: `monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")` i `GIT_CONFIG_NOSYSTEM=1`, żeby globalny gpgsign czy hooki nie psuły testów
   - `git_repo(tmp_path) -> Path`: `git init -b main` z ustawionym `user.name`/`user.email`
   - `commit(repo: Path, message: str, when: str, files: dict[str, str], author_when: str | None = None) -> None`: `when` w ISO 8601 jako `GIT_COMMITTER_DATE`, `author_when or when` jako `GIT_AUTHOR_DATE`
@@ -219,11 +219,10 @@ def test_week_boundaries(git_repo):
     commit(git_repo, "Zażółć gęślą", "2026-09-28T00:00:00+02:00", {"a.txt": "2", "b.txt": "x"})
     commit(git_repo, "niedziela wieczór", "2026-10-04T23:59:00+02:00", {"a.txt": "3"})
     commit(git_repo, "następny tydzień", "2026-10-05T00:00:00+02:00", {"a.txt": "4"})
-    facts, problems = collect_repo(git_repo, WEEK, NOW)
+    facts, _ = collect_repo(git_repo, WEEK, NOW)
     assert sorted(c.temat for c in facts.commity) == ["Zażółć gęślą", "niedziela wieczór"]
     assert {c.temat: c.plikow for c in facts.commity}["Zażółć gęślą"] == 2
     assert all(c.galaz == "main" for c in facts.commity)
-    assert problems == ["brak upstreamu — nie wiadomo, co jest niewypchnięte"]
 
 def test_committer_date_not_author_date(git_repo):
     # napisany w poprzednim tygodniu, przerebase'owany w tym → liczy się
@@ -242,13 +241,75 @@ def test_side_branch_counts(git_repo):
     run(["git", "-C", git_repo, "switch", "main"])
     facts, _ = collect_repo(git_repo, WEEK, NOW)
     assert [(c.temat, c.galaz) for c in facts.commity] == [("na boku", "eksperyment")]
-    assert facts.dni_od_ostatniego_commita == 4   # liczony po wszystkich gałęziach
 
 def test_other_timezone_at_boundary(git_repo):
     # 2026-09-27T22:30Z == 2026-09-28T00:30+02:00 → w tygodniu
     commit(git_repo, "z UTC", "2026-09-27T22:30:00+00:00", {"a.txt": "1"})
     facts, _ = collect_repo(git_repo, WEEK, NOW)
     assert [c.temat for c in facts.commity] == ["z UTC"]
+
+def test_empty_repo(git_repo):
+    facts, _ = collect_repo(git_repo, WEEK, NOW)   # bez crasha
+    assert facts.commity == []
+
+def test_not_a_repo_and_missing(tmp_path):
+    assert collect_repo(tmp_path, WEEK, NOW) == (None, ["to nie jest repozytorium git"])
+    assert collect_repo(tmp_path / "brak", WEEK, NOW) == (None, ["ścieżka nie istnieje"])
+```
+
+- [ ] **Step 2: Uruchom i potwierdź porażkę**
+
+Run: `uv run pytest tests/test_git_facts.py -v`
+Expected: FAIL, `ModuleNotFoundError: wfeed_chat.git_facts`
+
+- [ ] **Step 3: Zaimplementuj `collect_repo` w `src/wfeed_chat/git_facts.py`**
+
+Komendy przez `subprocess.run(["git", "-c", "core.quotePath=false", "-C", path, ...], capture_output=True, text=True)`. Najpierw `git rev-parse --git-dir`: niepowodzenie daje problem „to nie jest repozytorium git”.
+
+Commity: `git log --branches --remotes --source --since=<od - 1 dzień> --format=%x1e%cI%x1f%S%x1f%s --name-only`, a potem filtr w Pythonie `week.start <= data < week.end`. Margines dnia łapie różnice stref, ostateczny filtr jest dokładny. `git log` sam usuwa duplikaty commitów osiągalnych z kilku gałęzi. Z `%S` zdjąć `refs/heads/` i `refs/remotes/`. W pustym repo żaden ref nie pasuje, `git log` wraca do HEAD i kończy się kodem 128. Wtedy pusta lista, bez problemu.
+
+- [ ] **Step 4: Uruchom testy**
+
+Run: `uv run pytest -v`
+Expected: wszystkie PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/wfeed_chat/git_facts.py tests/conftest.py tests/test_git_facts.py JOURNAL.md
+git commit -m "Fakty z gita: commity tygodnia po dacie commitera ze wszystkich gałęzi"
+```
+
+---
+
+### Task 3b: Stan lokalny repozytorium git
+
+**Files:**
+- Modify: `src/wfeed_chat/git_facts.py`
+- Test: `tests/test_git_facts.py` (dopisać testy)
+
+**Interfaces:**
+- Consumes: `collect_repo`, `RepoFacts`, fixture'y z `conftest.py` (Task 3a)
+- Produces: `RepoFacts` rozszerzone o `niezacommitowane: list[str]; niewypchniete: int | None; dni_od_ostatniego_commita: int | None`; nowy problem „brak upstreamu — nie wiadomo, co jest niewypchnięte”
+
+- [ ] **Step 1: Napisz testy, które nie przechodzą**
+
+Te same `WEEK`, `NOW`, `TZ` co w Task 3a.
+
+```python
+def test_no_upstream_is_a_problem(git_repo):
+    commit(git_repo, "jedyny", "2026-09-30T10:00:00+02:00", {"a.txt": "1"})
+    facts, problems = collect_repo(git_repo, WEEK, NOW)
+    assert facts.niewypchniete is None
+    assert problems == ["brak upstreamu — nie wiadomo, co jest niewypchnięte"]
+
+def test_days_since_counts_all_branches(git_repo):
+    commit(git_repo, "baza", "2026-09-20T10:00:00+02:00", {"a.txt": "1"})
+    run(["git", "-C", git_repo, "switch", "-c", "eksperyment"])
+    commit(git_repo, "na boku", "2026-09-30T10:00:00+02:00", {"b.txt": "1"})
+    run(["git", "-C", git_repo, "switch", "main"])
+    facts, _ = collect_repo(git_repo, WEEK, NOW)
+    assert facts.dni_od_ostatniego_commita == 4   # z gałęzi pobocznej, nie z HEAD
 
 def test_uncommitted_and_days_since(git_repo):
     commit(git_repo, "stary", "2026-09-30T10:00:00+02:00", {"a.txt": "1"})
@@ -268,24 +329,19 @@ def test_unpushed_against_local_remote(git_repo, tmp_path):
     facts, problems = collect_repo(git_repo, WEEK, NOW)
     assert facts.niewypchniete == 2 and problems == []
 
-def test_empty_repo(git_repo):
+def test_empty_repo_local_state(git_repo):
     facts, _ = collect_repo(git_repo, WEEK, NOW)
-    assert facts.commity == [] and facts.dni_od_ostatniego_commita is None
-
-def test_not_a_repo_and_missing(tmp_path):
-    assert collect_repo(tmp_path, WEEK, NOW) == (None, ["to nie jest repozytorium git"])
-    assert collect_repo(tmp_path / "brak", WEEK, NOW) == (None, ["ścieżka nie istnieje"])
+    assert facts.dni_od_ostatniego_commita is None and facts.niezacommitowane == []
 ```
 
 - [ ] **Step 2: Uruchom i potwierdź porażkę**
 
 Run: `uv run pytest tests/test_git_facts.py -v`
-Expected: FAIL, `ModuleNotFoundError: wfeed_chat.git_facts`
+Expected: FAIL na nowych testach (brak pól w `RepoFacts`); testy z Task 3a nadal PASS.
 
-- [ ] **Step 3: Zaimplementuj `collect_repo` w `src/wfeed_chat/git_facts.py`**
+- [ ] **Step 3: Rozszerz `collect_repo`**
 
-Komendy przez `subprocess.run(["git", "-c", "core.quotePath=false", "-C", path, ...], capture_output=True, text=True)`:
-- commity: `git log --branches --remotes --source --since=<od - 1 dzień> --format=%x1e%cI%x1f%S%x1f%s --name-only`, a potem filtr w Pythonie `week.start <= data < week.end`. Margines dnia łapie różnice stref, ostateczny filtr jest dokładny. `git log` sam usuwa duplikaty commitów osiągalnych z kilku gałęzi. Z `%S` zdjąć `refs/heads/` i `refs/remotes/`. W pustym repo żaden ref nie pasuje, `git log` wraca do HEAD i kończy się kodem 128. Wtedy pusta lista, bez problemu (sprawdzić, czy to repo, trzeba wcześniej, przez `git rev-parse --git-dir`).
+Te same zasady wywołania gita co w Task 3a:
 - niezacommitowane: `git status --porcelain=v1 -z`. Rekordy rozdzielone `\0`, ścieżka bez trzyznakowego prefiksu. Przy `R`/`C` następny rekord to stara nazwa i trzeba go pominąć.
 - niewypchnięte: `git rev-list --count @{u}..HEAD`. Niezerowy kod wyjścia daje `None` i problem z testu.
 - ostatni commit: `git for-each-ref --sort=-committerdate --count=1 --format=%(committerdate:iso-strict) refs/heads refs/remotes`. Pusty wynik (puste repo) daje `None`, bez problemu.
@@ -299,8 +355,8 @@ Expected: wszystkie PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/wfeed_chat/git_facts.py tests/conftest.py tests/test_git_facts.py JOURNAL.md
-git commit -m "Fakty z gita: commity tygodnia po dacie commitera, stan lokalny"
+git add src/wfeed_chat/git_facts.py tests/test_git_facts.py JOURNAL.md
+git commit -m "Fakty z gita: niezacommitowane, niewypchnięte, dni od ostatniego commita"
 ```
 
 ---
@@ -380,7 +436,7 @@ git commit -m "Fakty z notatek: zmienione w tygodniu i otwarte checkboxy"
 - Modify: `README.md`: sekcje „Uruchomienie” i nowa „Użycie”; specyfikację z README zostawić, dopisać pod nią odsyłacz do `docs/superpowers/specs/2026-10-02-tydzien-collect-design.md` z jednym zdaniem, że zakres się zmienił
 
 **Interfaces:**
-- Consumes: `Week`, `parse_week`, `WeekError` (1); `Sources`, `load_sources`, `ConfigError` (2); `collect_repo`, `RepoFacts` (3); `collect_notes`, `NotesFacts` (4)
+- Consumes: `Week`, `parse_week`, `WeekError` (1); `Sources`, `load_sources`, `ConfigError` (2); `collect_repo`, `RepoFacts` (3a, 3b); `collect_notes`, `NotesFacts` (4)
 - Produces:
   - `class Ostrzezenie(BaseModel): cel: str; sciezka: str; problem: str`
   - `class GoalFacts(BaseModel): repos: list[RepoFacts]; notatki: list[NotesFacts]`
@@ -448,6 +504,15 @@ Expected: wszystkie PASS.
 Run: `uv run wfeed-chat collect --config zrodla.example.yaml --week last`
 Expected: kod 0, JSON na stdout, ostrzeżenia `ścieżka nie istnieje` dla wymyślonych ścieżek.
 
+Sprawdzenie na prawdziwym repo (każde tak/nie). Tymczasowa konfiguracja poza repo, np. w katalogu tymczasowym, z jednym celem `kurs` i `repos: [~/kursy/ai-engineer-zoomcamp/course]` (repo publiczne, nic prywatnego):
+
+Run: `uv run wfeed-chat collect --config <tymczasowy>.yaml --week last`
+- [ ] lista commitów zgadza się z `git -C ~/kursy/ai-engineer-zoomcamp/course log --branches --remotes --since=... --until=...` za ten sam tydzień (po dacie commitera);
+- [ ] `niewypchniete` i `niezacommitowane` zgadzają się z `git status` w tym repo;
+- [ ] nazwy gałęzi i polskie znaki w tematach są czytelne, bez `\u` i `\305`.
+
+Rozbieżność to błąd do naprawy w tym zadaniu, zanim powstanie commit. Wynik sprawdzenia trafia do wpisu w `JOURNAL.md`.
+
 - [ ] **Step 5: Commit**
 
 ```bash
@@ -478,6 +543,7 @@ Zgodnie z `$ASYSTENT/CLAUDE.md` każda zmiana jest pokazywana jako diff i zapisy
 - [ ] Punkt, który jest niezrobiony trzeci tydzień z rzędu, asystent nazywa wprost („trzeci tydzień w planie”), bez oceny i bez sugerowania powodu.
 - [ ] Plan z poprzedniego tygodnia jest rozliczony punkt po punkcie; przy każdym celu z ruchem jest odwołanie do konkretnego commita, notatki albo komentarza.
 - [ ] Log tygodnia da się przeczytać bez czatu, a zapis nastąpił dopiero po zgodzie.
+- [ ] Na liście zmienionych notatek są tylko te, które naprawdę zmieniałam w tym tygodniu. Zmianę wykrywa data modyfikacji pliku (Task 4), a tę ruszają też synchronizacja, `git pull` i kopiowanie. Jeśli lista zawiera notatki bez mojej pracy, to sygnał do zmiany metody, nie błąd Task 4.
 
 **Poza zakresem:** termin i właściciel przy punkcie planu, priorytety punktów, automatyczne liczenie, ile tygodni punkt wisi (asystent czyta poprzednie logi sam).
 
@@ -502,7 +568,7 @@ Zachować frontmatter `description` i ton z obecnej wersji (bez oceny, po jednym
 - [ ] **Step 4: Próba na sucho**
 
 Run: `wfeed-chat collect --config $ASYSTENT/zrodla.yaml --week last`
-Expected: kod 0. Jeśli `zrodla.yaml` ma jeszcze puste ścieżki, wynikiem jest kod 2 z czytelnym komunikatem, a nie traceback.
+Expected: kod 0. Cel bez wypełnionych ścieżek jest poprawny (Task 2: `repos` i `notes` domyślnie puste) i ma puste listy faktów. Kod 2 z czytelnym komunikatem, a nie traceback, tylko przy błędzie w pliku (nieznany klucz, zły typ, zły YAML).
 
 - [ ] **Step 5: Wpis w `JOURNAL.md` (repo kursu), bez prywatnych ścieżek, i commit dziennika**
 
@@ -515,5 +581,5 @@ git commit -m "Dziennik: podpięcie kolektora pod tygodniowy rytuał"
 
 ## Poza tym planem
 
-- **Cele Q4 z kamieniami miesięcznymi w `kontekst.md`** i ścieżki w `zrodla.yaml`: osobna rozmowa z użytkowniczką, warunek pierwszego prawdziwego `/tydzien`.
+- **Cele na bieżący kwartał z kamieniami miesięcznymi w `kontekst.md`** i ścieżki w `zrodla.yaml`: osobna rozmowa z użytkowniczką, warunek pierwszego prawdziwego `/tydzien`.
 - `/miesiac`, `/kwartal` i `collect --month`: sekcja „Następne kroki” w specyfikacji, po około 4 tygodniach logów.
