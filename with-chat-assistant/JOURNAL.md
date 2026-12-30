@@ -247,3 +247,23 @@ cost in the later chapters. The model found that only when I asked, by searching
 Risk to handle in `AGENTS.md`: in the workshop (1:01:08) the agent was told to implement
 "task number one" and took it from the file instead of GitHub. Here the plan also stays in
 the repo, and issue #6 is Task 5, so the instructions have to say "issue", not "task".
+
+## 11 — AGENTS.md and process.md (2026-12-30)
+
+**Prompt:** following the workshop (1:03:07 and 1:09:46): write down what an agent needs
+to know in this repo. Then, about the line on this journal: "would it fit better in
+process.md, and why?"
+**Outcome:** `AGENTS.md` and a one-line `CLAUDE.md` that imports it, both in the root of the
+repo; `docs/process.md`. No code.
+**Decision:** the model wrote the drafts, following one test from the workshop: does every
+session need this line?
+- `AGENTS.md` keeps what always applies: language, privacy, where tasks are, the baseline
+  that must not change, commands. The project description stays in the README, and the git
+  and time zone rules stay in the plan;
+- `process.md` holds the steps for one issue, in order. The pointer in `AGENTS.md` says when
+  to read it, because a bare "see process.md" is easy to skip;
+- an agent waits for my approval before each commit;
+- acceptance criteria are not mentioned yet. They come with the PM persona (1:14:48).
+**Correction:** the first draft of `AGENTS.md` told every session to write in this journal.
+My question moved that to `process.md`: it is a step at a specific moment, not a standing
+rule. "One issue per session" and "status only in issues" moved with it.
