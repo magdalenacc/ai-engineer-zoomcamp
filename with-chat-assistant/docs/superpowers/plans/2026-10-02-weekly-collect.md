@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Status lives in GitHub issues**, label `with-chat-assistant`: Task 1 → [#1](https://github.com/magdalenacc/ai-engineer-zoomcamp/issues/1), Task 2 → [#2](https://github.com/magdalenacc/ai-engineer-zoomcamp/issues/2), Task 3a → [#3](https://github.com/magdalenacc/ai-engineer-zoomcamp/issues/3), Task 3b → [#4](https://github.com/magdalenacc/ai-engineer-zoomcamp/issues/4), Task 4 → [#5](https://github.com/magdalenacc/ai-engineer-zoomcamp/issues/5), Task 5 → [#6](https://github.com/magdalenacc/ai-engineer-zoomcamp/issues/6). Issue numbers differ from task numbers. The checkboxes below describe the steps and are not ticked off. Task 6 concerns a private directory, so it has no issue.
+
 **Goal:** a `wfeed-chat collect` CLI that builds a facts-only `snapshot.json` per goal from `sources.yaml` and an ISO week, plus an extended `/tydzien` command that uses it.
 
 **Architecture:** four independent modules of pure functions: week, configuration, git facts, notes facts. `snapshot.py` assembles them and `cli.py` is a thin argparse layer. Nothing calls a model. The assessment is done by the assistant in conversation, outside this repo.

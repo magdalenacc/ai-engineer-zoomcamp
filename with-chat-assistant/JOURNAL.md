@@ -225,3 +225,25 @@ apart the same way the workshop's spec drifts from the code. I accepted it, and 
 **Correction:** the first translation of the spec turned the examples of private files
 (the weekly log, the milestones) into English. That would have silently changed what
 the Polish ritual writes, so they went back to Polish with a glossary.
+
+## 10 — the backlog moves to GitHub issues (2026-12-30)
+
+**Prompt:** "Why did we skip the issues?", asked when coming back to the project, before
+watching the workshop chapter on issues (55:42).
+**Outcome:** six issues (#1–#6) with the label `with-chat-assistant`, one for each of the
+plan's Tasks 1, 2, 3a, 3b, 4 and 5; a note at the top of the plan. No code.
+**Decision:** this reverses the last point of entry 8. The model gave two options: keep
+the plan as the backlog, or create issues for everything except Task 6. I chose issues:
+- later chapters build on them: the process document, the PM who grooms a task and the
+  orchestrator that takes tasks from a pool;
+- the reasons from entry 8 have simpler answers: a label separates this tool from the rest
+  of the shared repo, and Task 6 stays local because it concerns a private directory;
+- the plan stays as source material, and status is kept only in the issues, so there are
+  not two places to update;
+- the issues are short on purpose. Acceptance criteria come with the PM persona (1:14:48);
+- no task numbers in the titles, because GitHub numbers issues itself (58:50).
+**Correction:** entry 8 recorded why issues were skipped, but not what skipping them would
+cost in the later chapters. The model found that only when I asked, by searching the transcript.
+Risk to handle in `AGENTS.md`: in the workshop (1:01:08) the agent was told to implement
+"task number one" and took it from the file instead of GitHub. Here the plan also stays in
+the repo, and issue #6 is Task 5, so the instructions have to say "issue", not "task".
