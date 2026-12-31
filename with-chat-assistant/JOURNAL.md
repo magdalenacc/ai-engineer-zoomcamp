@@ -311,3 +311,12 @@ mistakes in the plan's Task 1:
 - a comment called 2026-10-02 a Thursday; it is a Friday.
 The clock change test came from the plan review in entry 2: a test added to catch a bug
 had a bug itself, and reading it was not enough to notice.
+
+## 14 — the product manager tries out the plan's assumptions (2026-12-31)
+
+**Prompt:** "add the rule and push it", after looking at how the grooming of issue #1 went.
+**Outcome:** a new step 2 in `docs/team/product-manager.md`. No code.
+**Decision:** the model proposed the rule, I approved it. Both groomed issues had a mistake
+in the plan (entries 12 and 13), and both were found by running something, not by reading.
+Nothing in the persona required that, so the next agent could have skipped it.
+**Correction:** —
