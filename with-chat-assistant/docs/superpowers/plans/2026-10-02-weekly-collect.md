@@ -49,6 +49,7 @@
 - Test: `tests/test_week.py`
 - Delete: `tests/test_placeholder.py`
 - Modify: `pyproject.toml` (remove `"anthropic>=1.0"` from `dependencies`; `requires-python = ">=3.14"`; move `pytest` from `[project.optional-dependencies]` to `[dependency-groups] dev`)
+- Modify: `README.md`: the "Running" section, to `uv sync` and `uv run pytest`
 - Create: `.python-version`, `uv.lock`
 
 **Interfaces:**
@@ -66,7 +67,7 @@ Expected: `.venv` on Python 3.14 (`uv run python --version`), `uv.lock` created,
 
 ```python
 TZ = timezone(timedelta(hours=2))
-TODAY = date(2026, 10, 2)  # Thursday, 2026-W40
+TODAY = date(2026, 10, 2)  # Friday, 2026-W40
 
 def test_current():
     w = parse_week("current", TODAY, TZ)
@@ -84,17 +85,37 @@ def test_explicit():
 def test_year_boundary_relative():
     assert parse_week("last", date(2027, 1, 5), TZ).label == "2026-W53"
 
-def test_dst_change_week():
-    waw = ZoneInfo("Europe/Warsaw")
-    w = parse_week("2026-W43", TODAY, waw)
-    assert w.start.utcoffset() == timedelta(hours=2)
-    assert w.end.utcoffset() == timedelta(hours=1)
-    assert w.end - w.start == timedelta(days=7, hours=1)   # the week has 169 hours
+@pytest.mark.parametrize("day", [date(2026, 9, 28), date(2026, 10, 4)])  # Monday, Sunday
+def test_current_on_week_edges(day):
+    assert parse_week("current", day, TZ).label == "2026-W40"
 
-@pytest.mark.parametrize("bad", ["", "W40", "2026-W54", "+1", "next"])
+def test_future_week_is_accepted():
+    assert parse_week("2027-W10", TODAY, TZ).label == "2027-W10"
+
+@pytest.mark.parametrize("spec, start_offset, end_offset, hours", [
+    ("2026-W43", 2, 1, 169),
+    ("2026-W13", 1, 2, 167),
+])
+def test_dst_change_week(spec, start_offset, end_offset, hours):
+    w = parse_week(spec, TODAY, ZoneInfo("Europe/Warsaw"))
+    assert w.start.utcoffset() == timedelta(hours=start_offset)
+    assert w.end.utcoffset() == timedelta(hours=end_offset)
+    # Compare in UTC: subtracting datetimes that share a ZoneInfo ignores the offset change.
+    assert w.end.astimezone(UTC) - w.start.astimezone(UTC) == timedelta(hours=hours)
+
+@pytest.mark.parametrize("bad", [
+    "", "W40", "2026-W1", "2026-W00", "2025-W53", "2026-W54", "+1", "-0", "next", "-999999",
+])
 def test_invalid(bad):
-    with pytest.raises(WeekError):
+    with pytest.raises(WeekError) as e:
         parse_week(bad, TODAY, TZ)
+    assert repr(bad) in str(e.value)
+
+def test_invalid_text_lists_accepted_forms():
+    with pytest.raises(WeekError) as e:
+        parse_week("-0", TODAY, TZ)
+    for form in ("current", "last", "-N", "YYYY-Www"):
+        assert form in str(e.value)
 ```
 
 - [ ] **Step 3: Run and confirm failure**
@@ -104,7 +125,7 @@ Expected: FAIL, `ModuleNotFoundError: wfeed_chat.week`
 
 - [ ] **Step 4: Implement `parse_week` and `Week` in `src/wfeed_chat/week.py`**
 
-Offsets computed with `date.fromisocalendar` and `timedelta(weeks=n)`. Validate `YYYY-Www` via `fromisocalendar`, which raises `ValueError`; convert it to `WeekError`.
+Offsets computed with `date.fromisocalendar` and `timedelta(weeks=n)`. Validate `YYYY-Www` via `fromisocalendar`, which raises `ValueError`; convert it to `WeekError`. Going back too far raises `OverflowError`, which is not a `ValueError`: convert it too. `-N` starts from 1, so `-0` is an error. A future week is valid.
 
 Boundaries computed **separately for each date**, not as `start + 7 days`. With `tz` given: `datetime.combine(d, time(), tzinfo=tz)` (works with `ZoneInfo`). With `tz=None`: `datetime.combine(d, time()).astimezone()`, which gives the offset in effect on that day.
 
@@ -117,7 +138,7 @@ Expected: all PASS.
 
 ```bash
 git rm tests/test_placeholder.py
-git add pyproject.toml .python-version uv.lock src/wfeed_chat/week.py tests/test_week.py JOURNAL.md
+git add pyproject.toml .python-version uv.lock README.md src/wfeed_chat/week.py tests/test_week.py JOURNAL.md
 git commit -m "ISO week as a [start, end) interval in the local time zone"
 ```
 
@@ -453,7 +474,7 @@ git commit -m "Notes facts: changed in the week and open checkboxes"
 **Files:**
 - Create: `src/wfeed_chat/snapshot.py`, `src/wfeed_chat/cli.py`
 - Test: `tests/test_snapshot.py`, `tests/test_cli.py`
-- Modify: `README.md`: the "Running" section and a new "Usage" section; keep the specification in the README and add below it a link to `docs/superpowers/specs/2026-10-02-weekly-collect-design.md` with one sentence saying that the scope has changed
+- Modify: `README.md`: a new "Usage" section; keep the specification in the README and add below it a link to `docs/superpowers/specs/2026-10-02-weekly-collect-design.md` with one sentence saying that the scope has changed
 
 **Interfaces:**
 - Consumes: `Week`, `parse_week`, `WeekError` (1); `Sources`, `load_sources`, `ConfigError` (2); `collect_repo`, `RepoFacts` (3a, 3b); `collect_notes`, `NotesFacts` (4)

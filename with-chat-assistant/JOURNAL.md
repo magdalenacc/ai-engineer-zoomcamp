@@ -288,3 +288,26 @@ No code.
 the plan's `git log --since` on a throwaway repository: a commit from the week disappears
 when a commit with an older date sits on top of it. The plan now uses `--since-as-filter`
 and has a test for it.
+
+## 13 — grooming issue #1 (2026-12-31)
+
+**Prompt:** "Groom issue #1 following product-manager.md", then "let's go through this one
+by one" about the open questions.
+**Outcome:** issue #1 rewritten with acceptance criteria; Task 1 and one line of Task 5
+corrected in the plan. No code.
+**Decision:** the spec left three questions open. The model asked them one at a time, and
+I chose its recommendation each time:
+- a week that has not started yet is accepted: every existing week is valid, and
+  the report is just empty. The cost: a typo in the year does not give an error;
+- `-0` is an error, because the current week already has a name, `current`. The message
+  lists the accepted forms;
+- the README's "Running" section is fixed in #1, not in #6, because #1 is what breaks it.
+**Correction:** the model ran the date arithmetic before writing the draft and found
+mistakes in the plan's Task 1:
+- the clock change test would have failed on correct code. Python ignores the offset change
+  when it subtracts two datetimes that share a `ZoneInfo`, so it gives 7 days, not 7 days
+  and 1 hour. The test now compares in UTC and also covers the March change;
+- going back too far raises `OverflowError`, which the plan did not mention;
+- a comment called 2026-10-02 a Thursday; it is a Friday.
+The clock change test came from the plan review in entry 2: a test added to catch a bug
+had a bug itself, and reading it was not enough to notice.
