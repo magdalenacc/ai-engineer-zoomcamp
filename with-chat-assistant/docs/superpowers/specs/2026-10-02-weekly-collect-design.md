@@ -43,7 +43,7 @@ Input: a sources file (`sources.yaml`) and an ISO week (`current`, `last`, `-N`,
 Output: `snapshot.json` containing facts only, grouped per goal:
 
 - commits in the week from all local and remote branches: committer date, repo,
-  branch, subject, number of files changed,
+  branch, subject, number of files changed; merge commits are left out,
 - uncommitted files, commits not pushed to upstream,
 - days since the last commit in each repo,
 - `.md` notes changed in the week (path, title = first heading or file name),

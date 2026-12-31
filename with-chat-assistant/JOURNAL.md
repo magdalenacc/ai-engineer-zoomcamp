@@ -267,3 +267,24 @@ session need this line?
 **Correction:** the first draft of `AGENTS.md` told every session to write in this journal.
 My question moved that to `process.md`: it is a step at a specific moment, not a standing
 rule. "One issue per session" and "status only in issues" moved with it.
+
+## 12 — the product manager persona and the first groomed issue (2026-12-31)
+
+**Prompt:** following the workshop (1:14:48): write the PM persona and try it on one issue.
+Then: "how does this relate to our mentor-pm skill?"
+**Outcome:** `docs/team/product-manager.md`, `docs/team/issue-template.md`, a grooming step
+in `docs/process.md`; issue #3 rewritten with acceptance criteria; spec and plan corrected.
+No code.
+**Decision:** the model proposed, I approved:
+- an issue describes behaviour and has to be enough on its own; function names, commands
+  and tests stay in the plan. The issue decides behaviour, the plan decides technique;
+- the PM proposes follow-up issues but does not create them. In the workshop (1:20:57) the
+  agent created them unasked and they had to be reviewed and labelled afterwards;
+- merge commits are left out: they show 0 changed files, and the work they bring in is
+  already listed;
+- the file is called `product-manager.md`, not `pm.md`, so that it is not confused with a
+  private skill that is about project management.
+**Correction:** grooming found a bug in the plan before any code existed. The model tried
+the plan's `git log --since` on a throwaway repository: a commit from the week disappears
+when a commit with an older date sits on top of it. The plan now uses `--since-as-filter`
+and has a test for it.

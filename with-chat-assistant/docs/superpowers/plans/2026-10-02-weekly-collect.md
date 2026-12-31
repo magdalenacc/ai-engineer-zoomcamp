@@ -20,7 +20,7 @@
 - Code, examples and tests without private names or paths; made-up ones only (`parser-prototype`, `~/projects/parser`).
 - Week = ISO week, Monday 00:00 to the next Monday 00:00, interval `[start, end)`, in the local time zone.
 - Commits filtered by **committer date** (`%cI`), not author date.
-- Commits collected from **all local and remote branches** (`--branches --remotes`), not only HEAD. Not `--all`, because that pulls in `refs/stash`.
+- Commits collected from **all local and remote branches** (`--branches --remotes`), not only HEAD. Not `--all`, because that pulls in `refs/stash`. Merge commits are left out (`--no-merges`); the commits they bring in are listed.
 - Paths from git without octal quoting: `-c core.quotePath=false`, because file names can be Polish.
 - Git tests isolated from the user's configuration: `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1`.
 - JSON written as UTF-8 with `ensure_ascii=False`: Polish commit subjects must stay readable.
@@ -38,6 +38,7 @@
 5. **A path in `sources.yaml` pointing to a file instead of a directory**: a warning, not an exception. Test in Task 5.
 6. **A week with a DST change** (W43 2026, 25.10 in `Europe/Warsaw`): `start` has `+02:00`, `end` has `+01:00`. Boundaries must not be computed with a fixed offset from `datetime.now()`. Test in Task 1.
 7. **Work on a side branch while HEAD is elsewhere**: the commit counts and carries the branch name. Test in Task 3a.
+8. **A commit from the week under a commit with an older date**: it still counts. Plain `--since` stops at the older commit and loses it. Test in Task 3a.
 
 ---
 
@@ -251,6 +252,22 @@ def test_other_timezone_at_boundary(git_repo):
     facts, _ = collect_repo(git_repo, WEEK, NOW)
     assert [c.subject for c in facts.commits] == ["from UTC"]
 
+def test_commit_under_older_dated_tip(git_repo):
+    commit(git_repo, "in the week", "2026-09-30T10:00:00+02:00", {"a.txt": "1"})
+    commit(git_repo, "older date on top", "2026-09-10T10:00:00+02:00", {"a.txt": "2"})
+    facts, _ = collect_repo(git_repo, WEEK, NOW)
+    assert [c.subject for c in facts.commits] == ["in the week"]
+
+def test_merge_commit_skipped(git_repo, monkeypatch):
+    commit(git_repo, "base", "2026-09-20T10:00:00+02:00", {"a.txt": "1"})
+    run(["git", "-C", git_repo, "switch", "-c", "feature"])
+    commit(git_repo, "real work", "2026-09-29T10:00:00+02:00", {"b.txt": "1"})
+    run(["git", "-C", git_repo, "switch", "main"])
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2026-09-30T10:00:00+02:00")
+    run(["git", "-C", git_repo, "merge", "--no-ff", "-m", "merge feature", "feature"])
+    facts, _ = collect_repo(git_repo, WEEK, NOW)
+    assert [c.subject for c in facts.commits] == ["real work"]
+
 def test_empty_repo(git_repo):
     facts, _ = collect_repo(git_repo, WEEK, NOW)   # no crash
     assert facts.commits == []
@@ -269,7 +286,7 @@ Expected: FAIL, `ModuleNotFoundError: wfeed_chat.git_facts`
 
 Commands via `subprocess.run(["git", "-c", "core.quotePath=false", "-C", path, ...], capture_output=True, text=True)`. First `git rev-parse --git-dir`: a failure gives the problem "not a git repository".
 
-Commits: `git log --branches --remotes --source --since=<start - 1 day> --format=%x1e%cI%x1f%S%x1f%s --name-only`, then filter in Python with `week.start <= date < week.end`. The one-day margin catches time zone differences, the final filter is exact. `git log` deduplicates commits reachable from several branches by itself. Strip `refs/heads/` and `refs/remotes/` from `%S`. In an empty repo no ref matches, `git log` falls back to HEAD and exits with code 128. In that case: an empty list, no problem.
+Commits: `git log --branches --remotes --no-merges --source --since-as-filter=<start - 1 day> --format=%x1e%cI%x1f%S%x1f%s --name-only`, then filter in Python with `week.start <= date < week.end`. The one-day margin catches time zone differences, the final filter is exact. Not `--since`: it stops at the first older commit and loses newer ones below it. `git log` deduplicates commits reachable from several branches by itself. Strip `refs/heads/` and `refs/remotes/` from `%S`. In an empty repo no ref matches, `git log` falls back to HEAD and exits with code 128. In that case: an empty list, no problem.
 
 - [ ] **Step 4: Run the tests**
 
