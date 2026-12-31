@@ -50,8 +50,9 @@ a valid result, not a fallback mode.
 
 ## Running
 
+Requires [uv](https://docs.astral.sh/uv/). From this directory:
+
 ```bash
-uv venv --python 3.11 .venv
-uv pip install --python .venv/bin/python -e ".[dev]"
-.venv/bin/python -m pytest
+uv sync
+uv run pytest
 ```

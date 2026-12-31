@@ -320,3 +320,15 @@ had a bug itself, and reading it was not enough to notice.
 in the plan (entries 12 and 13), and both were found by running something, not by reading.
 Nothing in the persona required that, so the next agent could have skipped it.
 **Correction:** —
+
+## 15 — ISO week and skeleton cleanup, issue #1 (2026-12-31)
+
+**Prompt:** "Implement issue #1".
+**Outcome:** `src/wfeed_chat/week.py` (`Week`, `parse_week`, `WeekError`) and
+`tests/test_week.py`, 32 tests passing, also on a fresh clone. Python 3.14, `uv.lock`,
+`anthropic` removed, placeholder test deleted, README "Running" section on uv.
+**Decision:** the model followed the plan's technique and settled two details itself:
+- tests for the system time zone (`tz=None`). The plan tested only an explicit zone, while
+  the tool will run without one;
+- the list of accepted forms is in every week error, also for weeks that do not exist.
+**Correction:** —
